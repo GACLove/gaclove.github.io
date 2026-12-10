@@ -1,3 +1,4 @@
+import { renderVisualExplainer } from './explainer.mjs';
 import {
   createEmpiricalServiceModel,
   createUniformServiceModel,
@@ -258,6 +259,11 @@ export function mountCapacityPlanner({
     if (el) el.textContent = value;
   }
 
+  function setHtml(id, value) {
+    const el = byId(id);
+    if (el) el.innerHTML = value;
+  }
+
   function parseOptionalNumber(id) {
     const text = byId(id).value.trim();
     return text === '' ? undefined : Number(text);
@@ -508,6 +514,7 @@ export function mountCapacityPlanner({
     byId('resultContext').textContent = '';
     byId('detailsOut').innerHTML = '';
     setText('detailsSummary', '');
+    setHtml('visualGuideOut', renderVisualExplainer(null));
     byId('simulationResult').innerHTML =
       '解析输入已变化；需要时请重新运行仿真校验。';
 
@@ -600,16 +607,19 @@ export function mountCapacityPlanner({
     if (plan.status === 'impossible-objective') {
       byId('out').innerHTML = `<div class="warn"><b>⚠ 服务目标不高于任务处理时长本身的 ${plan.percentileLabel}（≈ ${Math.round(plan.servicePercentile)}s）</b>
         <div class="hint" style="margin-top:6px">增加执行槽位只能减少排队，不能缩短任务自身的处理时长。请优化处理时长或放宽服务目标。</div></div>`;
+      setHtml('visualGuideOut', renderVisualExplainer(plan));
       return;
     }
     if (plan.status === 'no-traffic') {
       byId('out').innerHTML =
         '<div class="cost-empty">请填写每日任务量或持续到达率。</div>';
+      setHtml('visualGuideOut', renderVisualExplainer(plan));
       return;
     }
     if (plan.status !== 'found') {
       byId('out').innerHTML = `<div class="warn"><b>⚠ 在安全搜索上限内未找到可行容量</b>
         <div class="hint" style="margin-top:6px">请检查输入规模与服务目标；计算器不会用“至少多少”代替未找到的答案。</div></div>`;
+      setHtml('visualGuideOut', renderVisualExplainer(plan));
       return;
     }
 
@@ -624,6 +634,7 @@ export function mountCapacityPlanner({
       `负载量 a=${plan.offeredLoad.toFixed(1)} · E[S]=${plan.serviceModel.meanServiceTime.toFixed(0)}s`,
     );
     byId('detailsOut').innerHTML = renderPlanDetails(plan);
+    setHtml('visualGuideOut', renderVisualExplainer(plan));
   }
 
   document.querySelectorAll('#pctSeg button').forEach((button) => {

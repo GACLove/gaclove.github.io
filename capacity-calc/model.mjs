@@ -143,6 +143,15 @@ export function evaluateCapacityPlan({
     maxUtilization,
     redundancy,
   });
+  const productionMetrics =
+    production.productionCapacity === theoreticalCapacity
+      ? theoreticalMetrics
+      : estimateCapacityMetrics({
+          capacity: production.productionCapacity,
+          arrivalRate: designArrivalRate,
+          arrivalCv,
+          serviceModel: model,
+        });
   const theoreticalCost = calculatePackagedCapacityCost({
     capacity: theoreticalCapacity,
     resourcesPerNode,
@@ -191,6 +200,7 @@ export function evaluateCapacityPlan({
     theoreticalMetrics,
     selectedEstimate,
     production,
+    productionMetrics,
     theoreticalCost,
     productionCost,
     neighborhood,

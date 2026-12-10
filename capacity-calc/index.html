@@ -596,6 +596,164 @@
   }
   .sim-grid input{width:100%; font-size:12.5px; padding:6px 8px; text-align:left}
 
+  /* Visual Explainer Guide */
+  .visual-guide{margin-top:18px}
+  .vg-flow{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);
+    gap:10px;
+    align-items:stretch;
+    margin-bottom:14px;
+  }
+  .vg-step{
+    background:var(--well);
+    border:1px solid var(--line);
+    border-radius:11px;
+    padding:11px 12px;
+  }
+  .vg-step.accent{border-color:var(--accent-line); background:rgba(45,212,191,.06)}
+  .vg-step-num{font-family:var(--mono); font-size:10.5px; color:var(--muted); margin-bottom:4px}
+  .vg-step.accent .vg-step-num{color:var(--accent)}
+  .vg-step-val{font-family:var(--mono); font-size:15.5px; font-weight:700; color:var(--text)}
+  .vg-step.accent .vg-step-val{color:var(--accent)}
+  .vg-step-sub{margin-top:4px; font-size:11px; color:var(--text-2); line-height:1.45}
+  .vg-arrow{display:flex; align-items:center; justify-content:center; font-family:var(--mono); color:var(--muted); font-size:15px}
+
+  .vg-grid{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:14px}
+  .vg-card{
+    background:var(--well);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:14px 16px;
+  }
+  .vg-card-wide{grid-column:1 / -1}
+  .vg-card-head{margin-bottom:12px}
+  .vg-card-title{font-size:13px; font-weight:700; color:var(--text); margin-bottom:3px}
+  .vg-svg{display:block; width:100%; height:auto}
+
+  .vg-bar-row{margin-bottom:12px}
+  .vg-bar-row:last-of-type{margin-bottom:8px}
+  .vg-bar-meta{display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:12px; color:var(--text-2); margin-bottom:5px; flex-wrap:wrap}
+  .vg-bar-meta b{color:var(--text)}
+  .vg-bar-track{
+    display:flex;
+    height:26px;
+    background:#171e2b;
+    border:1px solid var(--line);
+    border-radius:7px;
+    overflow:hidden;
+  }
+  .vg-bar-service{
+    background:rgba(96,165,250,.28);
+    border-right:1px solid rgba(96,165,250,.55);
+    color:#dbeafe;
+    font-family:var(--mono);
+    font-size:11px;
+    font-weight:600;
+    display:flex;
+    align-items:center;
+    padding:0 8px;
+    white-space:nowrap;
+    overflow:hidden;
+  }
+  .vg-bar-wait{
+    background:rgba(245,158,11,.36);
+    color:#fef3c7;
+    font-family:var(--mono);
+    font-size:11px;
+    font-weight:600;
+    display:flex;
+    align-items:center;
+    padding:0 7px;
+    white-space:nowrap;
+    overflow:hidden;
+  }
+  .vg-bar-footnote{margin-top:4px; font-family:var(--mono); font-size:11px; color:var(--muted)}
+  .vg-takeaway{
+    margin-top:10px;
+    padding:9px 11px;
+    background:rgba(45,212,191,.07);
+    border:1px solid rgba(45,212,191,.22);
+    border-radius:8px;
+    font-size:12px;
+    color:var(--text-2);
+    line-height:1.55;
+  }
+
+  .vg-nodes-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(150px, 1fr));
+    gap:10px;
+  }
+  .vg-node{
+    background:var(--surface);
+    border:1px solid var(--line-strong);
+    border-radius:10px;
+    padding:9px 10px;
+  }
+  .vg-node-title{font-family:var(--mono); font-size:11px; color:var(--text-2); margin-bottom:7px}
+  .vg-node-body{display:flex; flex-wrap:wrap; gap:5px}
+  .vg-slot{
+    display:inline-flex;
+    align-items:center;
+    gap:3px;
+    padding:4px 5px;
+    border-radius:6px;
+    border:1px solid transparent;
+  }
+  .vg-slot.used{background:rgba(45,212,191,.16); border-color:rgba(45,212,191,.48)}
+  .vg-slot.headroom{background:rgba(148,163,184,.07); border:1px dashed var(--line-strong)}
+  .vg-slot.stranded{
+    background:repeating-linear-gradient(-45deg, rgba(245,158,11,.14), rgba(245,158,11,.14) 4px, rgba(245,158,11,.04) 4px, rgba(245,158,11,.04) 8px);
+    border:1px dashed rgba(245,158,11,.5);
+  }
+  .vg-unit{width:9px; height:14px; border-radius:2px; background:var(--accent); display:inline-block}
+  .vg-slot.headroom .vg-unit{background:transparent; border:1px solid var(--muted)}
+  .vg-slot.stranded .vg-unit{background:rgba(245,158,11,.55)}
+  .vg-unit-count{font-family:var(--mono); font-size:10.5px; color:var(--text); padding:0 2px}
+  .vg-ellipsis{
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    text-align:center;
+    border-style:dashed;
+    color:var(--muted);
+    font-size:12px;
+    gap:4px;
+    min-height:66px;
+  }
+  .vg-ellipsis small{font-family:var(--mono); font-size:11px; color:var(--text-2)}
+
+  .vg-multi-list{display:flex; flex-direction:column; gap:10px}
+  .vg-multi-group{
+    border:1px dashed var(--accent-line);
+    background:rgba(45,212,191,.04);
+    border-radius:11px;
+    padding:10px 12px;
+  }
+  .vg-multi-label{font-family:var(--mono); font-size:11.5px; color:var(--accent); margin-bottom:8px}
+  .vg-multi-nodes{display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px}
+
+  .vg-legend{
+    display:flex;
+    flex-wrap:wrap;
+    gap:14px;
+    margin-top:12px;
+    padding-top:10px;
+    border-top:1px solid var(--line);
+    font-size:11.5px;
+    color:var(--text-2);
+  }
+  .vg-legend span{display:inline-flex; align-items:center; gap:6px}
+  .vg-legend .swatch{width:12px; height:12px; border-radius:3px; display:inline-block}
+  .vg-legend .swatch.used{background:var(--accent)}
+  .vg-legend .swatch.headroom{background:transparent; border:1px dashed var(--line-strong)}
+  .vg-legend .swatch.stranded{
+    background:repeating-linear-gradient(-45deg, rgba(245,158,11,.4), rgba(245,158,11,.4) 3px, transparent 3px, transparent 6px);
+    border:1px dashed rgba(245,158,11,.6);
+  }
+
   /* Formulas */
   .frow{display:flex; flex-direction:column; gap:3px; padding:9px 0; border-top:1px solid #1b2230}
   .frow:first-child{padding-top:0; border-top:0}
@@ -638,6 +796,9 @@
     .topbar{flex-direction:column; align-items:flex-start}
     .share-bar{align-items:flex-start}
     .share-status{text-align:left}
+    .vg-flow{grid-template-columns:1fr; gap:8px}
+    .vg-arrow{display:none}
+    .vg-grid{grid-template-columns:1fr}
   }
   @media (max-width: 560px){
     body{padding:18px 14px 48px}
@@ -827,25 +988,6 @@
           </div>
         </div>
       </details>
-
-      <!-- 公式与假设（默认折叠） -->
-      <details class="drawer formula" id="formulaDrawer">
-        <summary>
-          <span class="drawer-title">计算公式与模型边界</span>
-          <span class="drawer-summary">G/G/c 近似 · 整节点装箱</span>
-        </summary>
-        <div class="drawer-body">
-          <div class="frow"><code>执行槽位 = 对应上方处理时长口径的 1 个单并发服务通道</code><span>无论该服务占 1/4/8 还是 16 个资源单元，同一时刻处理 1 个任务即计为 1 个执行槽位</span></div>
-          <div class="frow"><code>λ = 每日任务量 × 高峰占比 ÷ 高峰秒数；λ_design = λ × 峰值系数</code><span>将观察窗口平均速率转为设计到达率，也可以直接给定速率</span></div>
-          <div class="frow"><code>a = λ_design × E[S]；C = ErlangC(c, a)，ρ = a / c</code><span>负载量＝平均同时处理的任务数；稳定运行要求执行槽位数 &gt; a</span></div>
-          <div class="frow"><code>W_q ≈ C/(cμ−λ_design) × (C_a² + C_s²)/2</code><span>条件指数等待混合近似后数值反求 Pp；C_a 不能表达相关性或非平稳流量</span></div>
-          <div class="frow"><code>生产容量 = max(c*, ceil(a / 利用率上限)) + 冗余</code><span>生产建议是显式运维策略，与排队理论下限 c* 区分展示</span></div>
-          <div class="frow"><code>节点数：单机 ceil(需求槽位 ÷ floor(每节点资源 ÷ 单槽位占用))；跨节点 需求槽位 × ceil(单槽位占用 ÷ 每节点资源)</code><span>采购按完整节点向上取整；跨节点槽位按整节点独占计算</span></div>
-          <div class="frow"><code>单节点月成本 = 单资源单元月成本 × 每节点资源单元</code><span>两种单价双向联动；折合单槽位价 = 单资源单元价 × 单槽位占用</span></div>
-          <div class="frow"><code>所需资源成本 = 需求槽位 × 单槽位占用 × 单资源单元月成本</code><span>与整节点采购成本对照展示，不相加</span></div>
-          <div class="frow"><code>仿真到达间隔 ~ Gamma(mean=1/λ_design, CV=C_a)</code><span>仿真复核使用 Gamma renewal 近似，不代表相关或非平稳的真实流量轨迹</span></div>
-        </div>
-      </details>
     </div>
 
     <!-- 右栏：实时结论看板（桌面端吸顶） -->
@@ -888,6 +1030,31 @@
       </section>
     </div>
   </main>
+
+  <!-- 通栏实时图解计算依据（默认折叠，展开后随当前输入实时联动） -->
+  <details class="drawer visual-guide" id="visualGuideDrawer">
+    <summary>
+      <span class="drawer-title">图解计算依据（实时联动当前参数）</span>
+      <span class="drawer-summary">4 步数据流 · 时延拐点曲线 · 耗时拆解 · 节点装箱图示</span>
+    </summary>
+    <div class="drawer-body">
+      <div id="visualGuideOut"></div>
+      <details class="sim-params formula" id="formulaDrawer" style="margin-top:14px">
+        <summary>查看原始数学公式与模型边界（G/G/c 近似 · 整节点装箱）</summary>
+        <div style="margin-top:10px">
+          <div class="frow"><code>执行槽位 = 对应上方处理时长口径的 1 个单并发服务通道</code><span>无论该服务占 1/4/8 还是 16 个资源单元，同一时刻处理 1 个任务即计为 1 个执行槽位</span></div>
+          <div class="frow"><code>λ = 每日任务量 × 高峰占比 ÷ 高峰秒数；λ_design = λ × 峰值系数</code><span>将观察窗口平均速率转为设计到达率，也可以直接给定速率</span></div>
+          <div class="frow"><code>a = λ_design × E[S]；C = ErlangC(c, a)，ρ = a / c</code><span>负载量＝平均同时处理的任务数；稳定运行要求执行槽位数 &gt; a</span></div>
+          <div class="frow"><code>W_q ≈ C/(cμ−λ_design) × (C_a² + C_s²)/2</code><span>条件指数等待混合近似后数值反求 Pp；C_a 不能表达相关性或非平稳流量</span></div>
+          <div class="frow"><code>生产容量 = max(c*, ceil(a / 利用率上限)) + 冗余</code><span>生产建议是显式运维策略，与排队理论下限 c* 区分展示</span></div>
+          <div class="frow"><code>节点数：单机 ceil(需求槽位 ÷ floor(每节点资源 ÷ 单槽位占用))；跨节点 需求槽位 × ceil(单槽位占用 ÷ 每节点资源)</code><span>采购按完整节点向上取整；跨节点槽位按整节点独占计算</span></div>
+          <div class="frow"><code>单节点月成本 = 单资源单元月成本 × 每节点资源单元</code><span>两种单价双向联动；折合单槽位价 = 单资源单元价 × 单槽位占用</span></div>
+          <div class="frow"><code>所需资源成本 = 需求槽位 × 单槽位占用 × 单资源单元月成本</code><span>与整节点采购成本对照展示，不相加</span></div>
+          <div class="frow"><code>仿真到达间隔 ~ Gamma(mean=1/λ_design, CV=C_a)</code><span>仿真复核使用 Gamma renewal 近似，不代表相关或非平稳的真实流量轨迹</span></div>
+        </div>
+      </details>
+    </div>
+  </details>
 
   <footer class="foot">
     快速解析估算始终即时更新；仿真校验仅在明确触发时运行。两者均依赖输入假设，上线前请以真实流量与耗时校准。

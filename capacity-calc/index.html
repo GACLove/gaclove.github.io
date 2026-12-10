@@ -1,845 +1,899 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>通用容量规划 · 排队与节点估算</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Manrope:wght@400;500;600;700;800&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
   :root{
-    --bg:#0a0d14; --panel:#121826; --panel2:#1a2233; --line:#283047;
-    --text:#eaf0fb; --muted:#7e8aa6; --indigo:#6c8cff; --teal:#34d6c8;
-    --green:#54d98a; --amber:#f5b14a; --red:#ff6f6f;
+    --bg:#0b0e13;
+    --surface:#121720;
+    --surface-elevated:#161d29;
+    --well:#0c1017;
+    --line:#232c3d;
+    --line-strong:#324058;
+    --text:#edf2f7;
+    --text-2:#9aa8be;
+    --muted:#6d7c94;
+    --accent:#2dd4bf;
+    --accent-dim:rgba(45,212,191,.13);
+    --accent-line:rgba(45,212,191,.36);
+    --sky:#60a5fa;
+    --green:#4ade80;
+    --amber:#f59e0b;
+    --red:#fb7185;
+    --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+    --sans:'IBM Plex Sans','PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif;
   }
   *{box-sizing:border-box}
-  body{margin:0; background:radial-gradient(1200px 520px at 50% -12%, #182142 0%, var(--bg) 56%);
-    min-height:100vh; color:var(--text); font-family:'Manrope',system-ui,sans-serif; padding:24px 16px 56px;}
-  .wrap{max-width:600px; margin:0 auto}
-  .eyebrow{letter-spacing:2px; color:var(--muted); font-size:11px; text-transform:uppercase; margin-bottom:6px}
-  h1{font-size:24px; font-weight:800; margin:0 0 4px; letter-spacing:-.4px}
-  .tag{font-size:12.5px; color:var(--teal); margin-bottom:14px; line-height:1.5}
-  .mono{font-family:'JetBrains Mono',monospace}
-  .card{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:20px; margin-top:14px}
-  .row{display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px}
+  html{color-scheme:dark}
+  body{
+    margin:0;
+    min-height:100vh;
+    color:var(--text);
+    font-family:var(--sans);
+    background-color:var(--bg);
+    background-image:
+      radial-gradient(900px 420px at 82% -8%, rgba(45,212,191,.09) 0%, transparent 62%),
+      radial-gradient(640px 320px at 12% 0%, rgba(96,165,250,.06) 0%, transparent 60%),
+      linear-gradient(rgba(255,255,255,.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.02) 1px, transparent 1px);
+    background-size:auto, auto, 32px 32px, 32px 32px;
+    padding:28px 20px 64px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .page{max-width:1120px; margin:0 auto}
+  .mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
+  .hidden{display:none !important}
+
+  /* Header */
+  .topbar{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    gap:20px;
+    padding-bottom:20px;
+    margin-bottom:22px;
+    border-bottom:1px solid var(--line);
+  }
+  .eyebrow{
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:1.6px;
+    text-transform:uppercase;
+    color:var(--accent);
+    margin-bottom:6px;
+  }
+  h1{
+    margin:0;
+    font-size:26px;
+    font-weight:700;
+    letter-spacing:-.4px;
+    line-height:1.2;
+  }
+  .subtitle{
+    margin-top:6px;
+    font-size:13px;
+    color:var(--text-2);
+    line-height:1.5;
+  }
+  .share-bar{
+    display:flex;
+    flex-direction:column;
+    align-items:flex-end;
+    gap:6px;
+    flex-shrink:0;
+  }
+  .share-actions{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    flex-wrap:wrap;
+    justify-content:flex-end;
+  }
+  .share-option{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    font-size:12px;
+    color:var(--text-2);
+    cursor:pointer;
+    user-select:none;
+    white-space:nowrap;
+  }
+  .share-option input{accent-color:var(--accent); margin:0}
+  .share-status{
+    min-height:16px;
+    font-size:11.5px;
+    color:var(--accent);
+    text-align:right;
+  }
+
+  /* Buttons */
+  .btn-ghost,.btn-primary{
+    border-radius:9px;
+    font-family:var(--sans);
+    font-size:12.5px;
+    font-weight:600;
+    cursor:pointer;
+    transition:background .15s, border-color .15s, color .15s, transform .1s;
+    white-space:nowrap;
+  }
+  .btn-ghost{
+    background:var(--surface);
+    border:1px solid var(--line-strong);
+    color:var(--text);
+    padding:7px 13px;
+  }
+  .btn-ghost:hover{border-color:var(--accent); color:var(--accent)}
+  .btn-primary{
+    background:var(--accent);
+    border:1px solid var(--accent);
+    color:#061312;
+    padding:8px 15px;
+    font-weight:700;
+  }
+  .btn-primary:hover{filter:brightness(1.06)}
+  .btn-primary:disabled{opacity:.55; cursor:wait}
+
+  /* Two-column workspace */
+  .workspace-grid{
+    display:grid;
+    grid-template-columns:minmax(0, 1.04fr) minmax(0, .96fr);
+    gap:22px;
+    align-items:start;
+  }
+  .inputs-col,.results-col{display:flex; flex-direction:column; gap:14px}
+  .results-col{position:sticky; top:20px}
+
+  /* Cards & Sections */
+  .panel{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:18px 20px;
+  }
+  .panel-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+    margin-bottom:14px;
+  }
+  .panel-title{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:14.5px;
+    font-weight:700;
+    color:var(--text);
+  }
+  .step-tag{
+    font-family:var(--mono);
+    font-size:11px;
+    font-weight:600;
+    color:var(--accent);
+    background:var(--accent-dim);
+    border:1px solid var(--accent-line);
+    border-radius:6px;
+    padding:2px 6px;
+  }
+  .field-group{padding:14px 0; border-top:1px solid var(--line)}
+  .field-group:first-of-type{padding-top:2px; border-top:0}
+  .field-group:last-child{padding-bottom:0}
+  .field-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+    margin-bottom:9px;
+  }
+  .field-label{font-size:13.5px; font-weight:600; color:var(--text)}
+  .hint{font-size:11.5px; color:var(--muted); line-height:1.5}
+  .row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+    margin-bottom:12px;
+  }
   .row:last-child{margin-bottom:0}
-  label{font-size:14px}
-  .hint{font-size:11.5px; color:var(--muted); margin-top:3px; line-height:1.5}
-  input[type=number]{width:96px; background:var(--bg); border:1px solid var(--line); color:var(--text);
-    border-radius:9px; padding:9px 11px; font-size:15px; font-family:'JetBrains Mono',monospace; text-align:right;}
-  input:focus,textarea:focus{outline:none; border-color:var(--indigo)}
-  textarea{width:100%; min-height:92px; resize:vertical; background:var(--bg); border:1px solid var(--line); color:var(--text);
-    border-radius:9px; padding:10px 12px; font-size:13px; line-height:1.6; font-family:'JetBrains Mono',monospace}
-  select{background:var(--bg); border:1px solid var(--line); color:var(--text); border-radius:9px; padding:9px 8px; font-size:13px}
-  .action{background:var(--indigo); border:0; color:#08101e; border-radius:9px; padding:10px 16px; font-weight:800; cursor:pointer}
-  .action:disabled{opacity:.55; cursor:wait}
-  .seg{display:flex; gap:6px}
-  .seg button{flex:1; background:var(--bg); border:1px solid var(--line); color:var(--muted); border-radius:9px;
-    padding:9px 4px; font-size:13.5px; font-weight:700; cursor:pointer; font-family:'JetBrains Mono',monospace; transition:.15s}
-  .seg button.on{background:var(--indigo); border-color:var(--indigo); color:#0a0d14}
-  .hidden{display:none}
-  .derived{margin-top:4px; padding:11px 13px; background:var(--panel2); border:1px dashed #6c8cff66; border-radius:10px;
-    font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--teal)}
-  .divider{height:1px; background:var(--line); margin:4px 0 16px}
-  .formula{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:6px 20px 14px; margin-top:14px}
-  .formula summary{cursor:pointer; font-weight:700; font-size:15px; padding:12px 0; list-style:none}
-  .formula summary::-webkit-details-marker{display:none}
-  .formula summary::before{content:'▸  '; color:var(--indigo)}
-  .formula[open] summary::before{content:'▾  '}
-  .frow{display:flex; flex-direction:column; gap:4px; padding:10px 0; border-top:1px solid #1c2334}
-  .frow code{font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--teal); line-height:1.5}
-  .frow span{font-size:11.5px; color:var(--muted); line-height:1.55}
-  .answer{background:linear-gradient(135deg,var(--panel2),var(--panel)); border:1px solid #6c8cff55; border-radius:16px; padding:24px; margin-top:14px; text-align:center}
-  .answer .big{font-size:48px; font-weight:800; color:var(--indigo); line-height:1; font-family:'JetBrains Mono',monospace}
-  .answer .sub{font-size:12.5px; color:var(--muted); margin-top:10px; font-family:'JetBrains Mono',monospace}
-  .result-shell{text-align:left}
-  .result-context{text-align:center; padding-bottom:14px}
-  .share-strip{display:flex; justify-content:space-between; align-items:center; gap:14px; padding:12px 0 14px; border-bottom:1px solid var(--line)}
-  .share-options{display:flex; align-items:center; justify-content:flex-end; gap:12px; flex-wrap:wrap}
-  .share-option{display:flex; align-items:center; gap:6px; color:var(--muted); font-size:11.5px; white-space:nowrap; cursor:pointer}
-  .share-option input{accent-color:var(--indigo)}
-  .share-status{min-height:17px; margin-top:7px; color:var(--teal); text-align:right}
-  .procurement-panel{margin-top:16px; padding:16px; background:#0a0d1480; border:1px solid #6c8cff33; border-radius:13px}
-  .procurement-heading{margin-bottom:12px}
-  .capacity-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:14px; text-align:left}
-  .capacity-result{background:var(--panel); border:1px solid var(--line); border-radius:13px; padding:16px}
-  .capacity-result.production{border-color:#34d6c866; background:#34d6c80b}
-  .capacity-result .big{font-size:36px; margin-top:8px}
-  .capacity-result.production .big{color:var(--teal)}
-  .packaging{margin-top:12px; padding-top:10px; border-top:1px solid var(--line); color:var(--text); font-size:11.5px; line-height:1.6}
-  .cost-inputs,.quote-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px}
-  .cost-input{background:var(--panel2); border:1px solid var(--line); border-radius:11px; padding:11px}
-  .cost-input input{width:100%; margin-top:7px}
-  .quote-grid{grid-template-columns:1fr 1fr; margin-top:14px; text-align:left}
-  .quote-grid.single{grid-template-columns:1fr}
-  .quote{background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:14px}
-  .quote .total{font:800 17px 'JetBrains Mono',monospace; color:var(--teal); margin-top:8px; line-height:1.55}
-  .quote .per-task-cost{display:grid; gap:2px; margin-top:10px; padding-top:9px; border-top:1px solid var(--line); color:var(--text); font:600 13.5px 'JetBrains Mono',monospace; line-height:1.5}
-  .stats{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-top:12px}
-  .stat{background:var(--panel); border:1px solid var(--line); border-radius:13px; padding:13px 9px; text-align:center}
-  .stat .l{font-size:11px; color:var(--muted); margin-bottom:5px}
-  .stat .v{font-size:18px; font-weight:800; font-family:'JetBrains Mono',monospace}
-  .stat .s{font-size:10px; color:var(--muted); margin-top:3px}
-  table{width:100%; border-collapse:collapse; font-size:13px; margin-top:6px}
-  th,td{padding:8px 6px; text-align:right; font-family:'JetBrains Mono',monospace}
+
+  /* Form controls */
+  input[type=number],select,textarea{
+    background:var(--well);
+    border:1px solid var(--line);
+    color:var(--text);
+    border-radius:8px;
+    font-family:var(--mono);
+    font-variant-numeric:tabular-nums;
+    transition:border-color .15s;
+  }
+  input[type=number]{
+    padding:8px 10px;
+    font-size:14px;
+    text-align:right;
+    width:96px;
+  }
+  select{
+    padding:7px 9px;
+    font-family:var(--sans);
+    font-size:12.5px;
+    color:var(--text);
+  }
+  textarea{
+    width:100%;
+    min-height:86px;
+    resize:vertical;
+    padding:9px 11px;
+    font-size:12.5px;
+    line-height:1.6;
+  }
+  input:focus,select:focus,textarea:focus{outline:none; border-color:var(--accent)}
+
+  /* Compact segmented toggle */
+  .seg{
+    display:inline-flex;
+    background:var(--well);
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:2px;
+    gap:2px;
+  }
+  .seg button{
+    background:transparent;
+    border:0;
+    color:var(--text-2);
+    border-radius:6px;
+    padding:5px 10px;
+    font-size:12px;
+    font-weight:600;
+    cursor:pointer;
+    font-family:var(--sans);
+    transition:background .15s, color .15s;
+  }
+  .seg.mono-seg button{font-family:var(--mono); padding:6px 11px}
+  .seg button.on{background:var(--accent); color:#061312; font-weight:700}
+
+  /* Compact input grids */
+  .inline-grid-3{
+    display:grid;
+    grid-template-columns:repeat(3, minmax(0, 1fr));
+    gap:10px;
+  }
+  .mini-field{
+    background:var(--well);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:9px 10px;
+  }
+  .mini-field label{display:block; font-size:11.5px; color:var(--text-2); margin-bottom:6px}
+  .input-unit{display:flex; align-items:center; gap:6px}
+  .input-unit input{
+    width:100%;
+    min-width:0;
+    border:0;
+    background:transparent;
+    padding:2px 0;
+    font-size:15px;
+    font-weight:600;
+    text-align:left;
+  }
+  .input-unit input:focus{border:0}
+  .mini-field:focus-within{border-color:var(--accent)}
+  .unit-tag{font-family:var(--mono); font-size:11.5px; color:var(--muted); white-space:nowrap}
+
+  .derived-line{
+    margin-top:9px;
+    padding:7px 10px;
+    background:rgba(45,212,191,.06);
+    border:1px solid rgba(45,212,191,.2);
+    border-radius:8px;
+    font-family:var(--mono);
+    font-size:12px;
+    color:var(--accent);
+    line-height:1.45;
+  }
+
+  .sla-bar{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .sla-target{display:inline-flex; align-items:center; gap:7px}
+  .sla-target input{width:84px; font-weight:600}
+
+  .range-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  .range-row input{width:76px; font-weight:600}
+
+  .cost-inputs{
+    display:grid;
+    grid-template-columns:repeat(2, minmax(0, 1fr));
+    gap:10px;
+  }
+  .cost-input{
+    background:var(--well);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:10px 11px;
+  }
+  .cost-input:focus-within{border-color:var(--accent)}
+  .cost-input label{display:block; font-size:12px; font-weight:600; color:var(--text)}
+  .cost-input input{
+    width:100%;
+    margin:6px 0 4px;
+    background:var(--surface);
+    padding:7px 9px;
+    font-size:14px;
+    font-weight:600;
+    text-align:left;
+  }
+  .packaging-pill{
+    margin-top:10px;
+    padding:8px 11px;
+    background:var(--surface-elevated);
+    border:1px solid var(--line);
+    border-radius:9px;
+    font-family:var(--mono);
+    font-size:12px;
+    color:var(--text-2);
+    line-height:1.5;
+  }
+
+  /* Collapsible Drawers */
+  details.drawer{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:0 18px;
+  }
+  details.drawer summary{
+    list-style:none;
+    cursor:pointer;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+    padding:14px 0;
+    user-select:none;
+  }
+  details.drawer summary::-webkit-details-marker{display:none}
+  .drawer-title{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    font-size:13.5px;
+    font-weight:600;
+    color:var(--text);
+  }
+  .drawer-title::before{
+    content:'▸';
+    color:var(--accent);
+    font-size:12px;
+    transition:transform .15s;
+  }
+  details.drawer[open] .drawer-title::before{transform:rotate(90deg)}
+  .drawer-summary{
+    font-family:var(--mono);
+    font-size:11.5px;
+    color:var(--muted);
+    text-align:right;
+  }
+  .drawer-body{
+    padding:12px 0 16px;
+    border-top:1px solid var(--line);
+  }
+
+  /* Result Verdict Panel */
+  .result-shell{
+    background:linear-gradient(180deg, var(--surface-elevated) 0%, var(--surface) 100%);
+    border:1px solid var(--accent-line);
+    border-radius:16px;
+    padding:18px 20px 20px;
+    box-shadow:0 16px 40px rgba(0,0,0,.28);
+  }
+  .result-context{
+    font-family:var(--mono);
+    font-size:11.5px;
+    color:var(--text-2);
+    padding-bottom:12px;
+    margin-bottom:14px;
+    border-bottom:1px solid var(--line);
+    line-height:1.5;
+  }
+
+  .verdict-hero{
+    background:rgba(45,212,191,.06);
+    border:1px solid var(--accent-line);
+    border-radius:13px;
+    padding:16px;
+  }
+  .verdict-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+    margin-bottom:10px;
+  }
+  .verdict-badge{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    font-size:12px;
+    font-weight:700;
+    color:var(--accent);
+  }
+  .verdict-policy{
+    font-family:var(--mono);
+    font-size:11.5px;
+    color:var(--text-2);
+  }
+  .hero-metrics{
+    display:flex;
+    align-items:baseline;
+    gap:16px;
+    flex-wrap:wrap;
+  }
+  .hero-metric{display:inline-flex; align-items:baseline; gap:6px}
+  .hero-num{
+    font-family:var(--mono);
+    font-variant-numeric:tabular-nums;
+    font-size:38px;
+    font-weight:700;
+    line-height:1;
+    color:var(--accent);
+    letter-spacing:-1px;
+  }
+  .hero-num.node-num{color:var(--text)}
+  .hero-unit{font-size:13.5px; color:var(--text-2); font-weight:500}
+  .hero-arrow{font-family:var(--mono); font-size:20px; color:var(--muted)}
+
+  .kv-strip{
+    display:grid;
+    grid-template-columns:repeat(3, minmax(0, 1fr));
+    gap:8px;
+    margin-top:14px;
+    padding-top:12px;
+    border-top:1px solid rgba(45,212,191,.18);
+  }
+  .kv-item{
+    background:rgba(11,14,19,.55);
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:8px 9px;
+  }
+  .kv-label{font-size:10.5px; color:var(--muted); margin-bottom:3px}
+  .kv-val{font-family:var(--mono); font-size:12.5px; font-weight:600; color:var(--text)}
+
+  /* Compact theoretical baseline */
+  .baseline-strip{
+    margin-top:10px;
+    padding:12px 14px;
+    background:var(--well);
+    border:1px solid var(--line);
+    border-radius:11px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+    flex-wrap:wrap;
+  }
+  .baseline-main{display:flex; align-items:baseline; gap:8px; flex-wrap:wrap}
+  .baseline-tag{font-size:12px; color:var(--text-2); font-weight:600}
+  .baseline-num{font-family:var(--mono); font-size:16px; font-weight:700; color:var(--text)}
+  .baseline-meta{font-family:var(--mono); font-size:11.5px; color:var(--muted); line-height:1.5}
+
+  /* Cost comparison */
+  .cost-block{
+    margin-top:14px;
+    padding-top:14px;
+    border-top:1px solid var(--line);
+  }
+  .cost-empty{
+    margin-top:12px;
+    padding:10px 12px;
+    background:var(--well);
+    border:1px dashed var(--line-strong);
+    border-radius:9px;
+    font-size:12px;
+    color:var(--muted);
+  }
+  .quote-grid{
+    display:grid;
+    grid-template-columns:repeat(2, minmax(0, 1fr));
+    gap:10px;
+    margin-top:8px;
+  }
+  .quote{
+    background:var(--well);
+    border:1px solid var(--line);
+    border-radius:11px;
+    padding:12px 13px;
+  }
+  .quote.primary-quote{border-color:var(--accent-line)}
+  .quote-label{font-size:12px; font-weight:600; color:var(--text-2)}
+  .quote-main{
+    margin-top:6px;
+    font-family:var(--mono);
+    font-size:19px;
+    font-weight:700;
+    color:var(--text);
+    font-variant-numeric:tabular-nums;
+  }
+  .quote.primary-quote .quote-main{color:var(--accent)}
+  .quote-sub{
+    margin-top:3px;
+    font-family:var(--mono);
+    font-size:12px;
+    color:var(--muted);
+  }
+  .quote-hint{margin-top:6px; font-size:11px; color:var(--muted); line-height:1.45}
+  .per-task-cost{
+    display:grid;
+    gap:2px;
+    margin-top:8px;
+    padding-top:8px;
+    border-top:1px solid var(--line);
+    font-family:var(--mono);
+    font-size:12px;
+    color:var(--text-2);
+  }
+
+  /* Diagnostics & Table inside drawer */
+  .diag-grid{
+    display:grid;
+    grid-template-columns:repeat(2, minmax(0, 1fr));
+    gap:8px;
+    margin-bottom:10px;
+  }
+  .diag-grid.three{grid-template-columns:repeat(3, minmax(0, 1fr))}
+  .stat{
+    background:var(--well);
+    border:1px solid var(--line);
+    border-radius:9px;
+    padding:9px 8px;
+    text-align:center;
+  }
+  .stat .l{font-size:10.5px; color:var(--muted); margin-bottom:4px}
+  .stat .v{font-family:var(--mono); font-size:15px; font-weight:700}
+  .stat .s{font-size:10px; color:var(--muted); margin-top:2px}
+  .scroll{overflow-x:auto}
+  table{width:100%; border-collapse:collapse; font-size:12px; margin-top:6px}
+  th,td{padding:7px 6px; text-align:right; font-family:var(--mono); font-variant-numeric:tabular-nums}
   th{color:var(--muted); font-weight:600; font-size:11px; border-bottom:1px solid var(--line)}
   th:first-child,td:first-child{text-align:left}
-  td{border-bottom:1px solid #1c2334}
+  td{border-bottom:1px solid #1b2230}
   tr.meets td{color:var(--green)}
-  tr.first td{background:#54d98a14}
-  .colhi{background:#6c8cff12}
-  .scroll{overflow-x:auto}
-  .warn{background:#ff6f6f14; border:1px solid #ff6f6f55; border-radius:16px; padding:16px; margin-top:14px}
+  tr.first td{background:rgba(74,222,128,.1)}
+  .colhi{background:rgba(96,165,250,.11)}
+
+  /* Simulation panel */
+  .sim-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+  }
+  .sim-params{margin-top:10px; padding-top:10px; border-top:1px solid var(--line)}
+  .sim-params summary{
+    list-style:none;
+    cursor:pointer;
+    font-size:12px;
+    color:var(--text-2);
+    user-select:none;
+  }
+  .sim-params summary::-webkit-details-marker{display:none}
+  .sim-params summary::before{content:'▸ '; color:var(--accent)}
+  .sim-params[open] summary::before{content:'▾ '}
+  .sim-grid{
+    display:grid;
+    grid-template-columns:repeat(4, minmax(0, 1fr));
+    gap:8px;
+    margin-top:10px;
+  }
+  .sim-grid input{width:100%; font-size:12.5px; padding:6px 8px; text-align:left}
+
+  /* Formulas */
+  .frow{display:flex; flex-direction:column; gap:3px; padding:9px 0; border-top:1px solid #1b2230}
+  .frow:first-child{padding-top:0; border-top:0}
+  .frow code{font-family:var(--mono); font-size:12px; color:var(--accent); line-height:1.45}
+  .frow span{font-size:11.5px; color:var(--muted); line-height:1.5}
+
+  /* Alerts & Notes */
+  .warn{
+    background:rgba(251,113,133,.1);
+    border:1px solid rgba(251,113,133,.36);
+    border-radius:11px;
+    padding:12px 14px;
+    font-size:12.5px;
+    line-height:1.55;
+  }
   .warn b{color:var(--red)}
-  .note{background:#34d6c812; border:1px solid #34d6c844; border-radius:12px; padding:12px 14px; margin-top:12px; font-size:12px; color:var(--teal); line-height:1.6}
-  .foot{font-size:11.5px; color:var(--muted); text-align:center; margin-top:18px; line-height:1.7}
-  @media(max-width:480px){.capacity-grid,.quote-grid{grid-template-columns:1fr}.cost-inputs{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.share-strip{align-items:flex-start; flex-direction:column}.share-options{justify-content:flex-start}.share-status{text-align:left}}
+  .note{
+    background:rgba(45,212,191,.07);
+    border:1px solid rgba(45,212,191,.24);
+    border-radius:10px;
+    padding:10px 12px;
+    margin-top:10px;
+    font-size:11.5px;
+    color:var(--text-2);
+    line-height:1.55;
+  }
+  .foot{
+    margin-top:26px;
+    padding-top:16px;
+    border-top:1px solid var(--line);
+    font-size:11.5px;
+    color:var(--muted);
+    text-align:center;
+    line-height:1.6;
+  }
+
+  @media (max-width: 920px){
+    .workspace-grid{grid-template-columns:1fr}
+    .results-col{position:static}
+    .topbar{flex-direction:column; align-items:flex-start}
+    .share-bar{align-items:flex-start}
+    .share-status{text-align:left}
+  }
+  @media (max-width: 560px){
+    body{padding:18px 14px 48px}
+    .inline-grid-3,.cost-inputs,.quote-grid,.kv-strip,.sim-grid,.diag-grid.three{grid-template-columns:1fr}
+    .diag-grid{grid-template-columns:1fr 1fr}
+    .hero-num{font-size:32px}
+  }
 </style>
+</head>
+<body>
 
-<div class="wrap">
-  <div class="eyebrow">通用容量规划 · 排队服务 · 快速估算</div>
-  <h1>需要多少并行容量？</h1>
-  <div class="tag">适用于公共队列 + 同质执行槽位 + 每槽位同时处理一个任务</div>
-
-  <details class="formula">
-    <summary>计算公式与假设</summary>
-    <div class="frow"><code>E[S]、C_s、服务分位 = 所选服务时间模型的矩与分位</code><span>支持 Uniform 区间、离散工作负载组合或粘贴的实测秒数样本</span></div>
-    <div class="frow"><code>λ = 每日任务量 × 高峰占比 ÷ 高峰秒数</code><span>得到高峰时段平均到达率，也可以直接给定</span></div>
-    <div class="frow"><code>λ_design = λ × 峰值系数</code><span>把明确时间窗口内的平均速率转换为设计到达率；默认系数为 1</span></div>
-    <div class="frow"><code>a = λ_design × E[S]</code><span>负载量＝平均同时处理的任务数；执行槽位数必须 &gt; a</span></div>
-    <div class="frow"><code>C = ErlangC(c, a)， ρ = a / c</code><span>估算需要排队的概率与执行槽位利用率</span></div>
-    <div class="frow"><code>W_q ≈ C/(cμ−λ_design) × (C_a² + C_s²)/2</code><span>C_a 近似到达间隔变异；不能表达相关性或非平稳流量</span></div>
-    <div class="frow"><code>服务时间 Pp 下界 = 下限 + p·(上限−下限)</code><span>不排队时的任务处理时长分位</span></div>
-    <div class="frow"><code>估算 Pp 完成时延 = 排队 + 处理时长的近似分位</code><span>用条件指数等待分布匹配近似平均等待时间，再数值反求</span></div>
-    <div class="frow"><code>c* = 最小的 c，使估算 Pp(c) ≤ 服务目标</code><span>从 floor(a)+1 开始自适应扩大范围，再查找最小可行容量</span></div>
-    <div class="frow"><code>生产容量 = max(c*, ceil(a/利用率上限)) + 冗余</code><span>生产建议是显式策略，不是排队公式的理论结果</span></div>
-    <div class="frow"><code>节点数 = ceil(需求槽位 ÷ 每节点槽位数)</code><span>采购必须向上取整为完整节点；已采购槽位 = 节点数 × 每节点槽位数</span></div>
-    <div class="frow"><code>单节点月成本 = 单槽位月成本 × 每节点槽位数</code><span>两种输入是同一价格的单位换算，编辑任意一个都会同步另一个</span></div>
-    <div class="frow"><code>所需槽位成本 = 需求槽位 × 单槽位月成本</code><span>整节点采购成本 = 节点数 × 单节点月成本；两者对照展示，不相加</span></div>
-    <div class="frow"><code>仿真到达间隔 ~ Gamma(mean=1/λ_design, CV=C_a)</code><span>仿真校验使用 Gamma renewal 近似；它不代表相关或非平稳的真实流量轨迹</span></div>
-  </details>
-
-  <div class="card">
-    <div class="row" style="flex-direction:column; align-items:stretch; gap:9px">
-      <label>服务目标使用哪个完成时延分位</label>
-      <div class="seg" id="pctSeg">
-        <button data-p="0.90">P90</button>
-        <button data-p="0.95" class="on">P95</button>
-        <button data-p="0.99">P99</button>
+<div class="page">
+  <header class="topbar">
+    <div>
+      <div class="eyebrow">通用容量规划 · 排队估算</div>
+      <h1>需要多少执行槽位与节点？</h1>
+      <div class="subtitle">公共队列 · 同质执行槽位 · 每槽位同时处理 1 个任务</div>
+    </div>
+    <div class="share-bar">
+      <div class="share-actions">
+        <label class="share-option"><input type="checkbox" id="shareCosts">分享时包含单价</label>
+        <button class="btn-ghost" id="copyShareLink" type="button">复制方案短链</button>
       </div>
+      <div id="shareStatus" class="share-status" aria-live="polite"></div>
     </div>
-    <div class="row">
-      <div><label>服务目标上限</label><div class="hint">估算完成时延分位不得超过此值</div></div>
-      <div style="display:flex;align-items:center;gap:6px"><input type="number" id="tol" value="150"><span class="mono" style="color:var(--muted)">s</span></div>
-    </div>
-    <div class="row">
-      <div><label>服务时间模型</label><div class="hint">选择你实际掌握的数据形式，不用均值 + CV 猜尾部</div></div>
-      <select id="serviceModelKind"><option value="uniform">Uniform 区间</option><option value="mix">Workload Mix</option><option value="empirical">实测样本</option></select>
-    </div>
-    <div id="uniformServiceMode" class="row">
-      <div><label>任务处理时长下限 / 上限</label><div class="hint">简单模式假设区间内均匀分布</div></div>
-      <div style="display:flex;align-items:center;gap:5px">
-        <input type="number" id="tmin" value="30" style="width:64px"><span class="mono" style="color:var(--muted)">~</span>
-        <input type="number" id="tmax" value="90" style="width:64px"><span class="mono" style="color:var(--muted)">s</span>
-      </div>
-    </div>
-    <div id="mixServiceMode" class="hidden">
-      <label>工作负载组合</label><div class="hint">每行：名称, 时长秒数, 占比%；占比必须明确合计为 100%</div>
-      <textarea id="workloadMix">标准任务,30,50
+  </header>
+
+  <main class="workspace-grid">
+    <div class="inputs-col">
+      <!-- 01 业务负载与服务目标 -->
+      <section class="panel" id="workloadPanel">
+        <div class="panel-head">
+          <div class="panel-title"><span class="step-tag">01</span>业务负载与服务目标</div>
+          <div class="seg" id="modeSeg">
+            <button data-m="derive" class="on" type="button">按每日任务量</button>
+            <button data-m="direct" type="button">直接填速率</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <div id="deriveMode">
+            <div class="inline-grid-3">
+              <div class="mini-field">
+                <label for="daily">每日任务量</label>
+                <div class="input-unit"><input type="number" id="daily" value="5000"><span class="unit-tag">任务/天</span></div>
+              </div>
+              <div class="mini-field">
+                <label for="peakHrs">高峰窗口</label>
+                <div class="input-unit"><input type="number" id="peakHrs" value="6"><span class="unit-tag">小时</span></div>
+              </div>
+              <div class="mini-field">
+                <label for="share">高峰占比</label>
+                <div class="input-unit"><input type="number" id="share" value="60"><span class="unit-tag">%</span></div>
+              </div>
+            </div>
+            <div id="derivedRate" class="derived-line"></div>
+          </div>
+
+          <div id="directMode" class="hidden">
+            <div class="row">
+              <div>
+                <div class="field-label">高峰持续到达率</div>
+                <div class="hint">所选高峰窗口内的平均到达速率</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px">
+                <input type="number" id="rate" value="500">
+                <select id="unit"><option value="3600">任务/小时</option><option value="60">任务/分钟</option><option value="1">任务/秒</option></select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <div class="field-head">
+            <div>
+              <div class="field-label">单任务处理时长</div>
+              <div class="hint">不含排队的单个执行槽位处理耗时</div>
+            </div>
+            <select id="serviceModelKind" aria-label="服务时间模型">
+              <option value="uniform">Uniform 区间</option>
+              <option value="mix">Workload Mix</option>
+              <option value="empirical">实测样本</option>
+            </select>
+          </div>
+
+          <div id="uniformServiceMode" class="range-row">
+            <input type="number" id="tmin" value="30" aria-label="任务处理时长下限">
+            <span class="mono" style="color:var(--muted)">~</span>
+            <input type="number" id="tmax" value="90" aria-label="任务处理时长上限">
+            <span class="mono" style="color:var(--muted)">秒（区间内均匀分布）</span>
+          </div>
+          <div id="mixServiceMode" class="hidden">
+            <div class="hint" style="margin-bottom:6px">每行：名称, 时长秒数, 占比%（合计必须为 100%）</div>
+            <textarea id="workloadMix">标准任务,30,50
 复杂任务,90,50</textarea>
-    </div>
-    <div id="empiricalServiceMode" class="hidden">
-      <label>实测服务时间样本（秒）</label><div class="hint">用空格、逗号或换行分隔；只接受大于 0 的有限数值</div>
-      <textarea id="empiricalSamples">30 40 50 60 70 80 90</textarea>
-    </div>
-    <div id="serviceError" class="warn hidden" style="margin:0 0 16px"></div>
-    <div class="divider"></div>
-
-    <div class="row" style="flex-direction:column; align-items:stretch; gap:9px">
-      <label>高峰时段平均到达率怎么给</label>
-      <div class="seg" id="modeSeg">
-        <button data-m="derive" class="on">从每日任务量推算</button>
-        <button data-m="direct">直接填速率</button>
-      </div>
-    </div>
-    <div id="deriveMode">
-      <div class="row">
-        <div><label>每日任务量</label><div class="hint">预计每天完成的任务总数</div></div>
-        <div style="display:flex;align-items:center;gap:6px"><input type="number" id="daily" value="5000"><span class="mono" style="color:var(--muted)">任务/天</span></div>
-      </div>
-      <div class="row">
-        <div><label>高峰时段时长</label><div class="hint">每天最忙的连续时间窗口</div></div>
-        <div style="display:flex;align-items:center;gap:6px"><input type="number" id="peakHrs" value="6"><span class="mono" style="color:var(--muted)">小时</span></div>
-      </div>
-      <div class="row">
-        <div><label>高峰时段任务占比</label><div class="hint">该窗口承载全天多少任务</div></div>
-        <div style="display:flex;align-items:center;gap:6px"><input type="number" id="share" value="60"><span class="mono" style="color:var(--muted)">%</span></div>
-      </div>
-      <div id="derivedRate" class="derived"></div>
-    </div>
-    <div id="directMode" class="hidden">
-      <div class="row">
-        <div><label>持续到达率</label><div class="hint">所选高峰窗口内每单位时间的平均任务数</div></div>
-        <div style="display:flex;align-items:center;gap:6px">
-          <input type="number" id="rate" value="500">
-          <select id="unit"><option value="3600">任务/小时</option><option value="60">任务/分钟</option><option value="1">任务/秒</option></select>
+          </div>
+          <div id="empiricalServiceMode" class="hidden">
+            <div class="hint" style="margin-bottom:6px">粘贴正数秒数，空格、逗号或换行分隔</div>
+            <textarea id="empiricalSamples">30 40 50 60 70 80 90</textarea>
+          </div>
+          <div id="serviceError" class="warn hidden" style="margin-top:10px"></div>
         </div>
-      </div>
-    </div>
 
-    <div class="divider"></div>
-
-    <div class="row">
-      <div><label>到达波动</label><div class="hint">C_a 只近似窗口内到达间隔的随机波动</div></div>
-      <select id="arrivalPattern">
-        <option value="0.5">平滑 · C_a 0.5</option>
-        <option value="1" selected>Poisson · C_a 1.0</option>
-        <option value="1.5">突发 · C_a 1.5</option>
-        <option value="2">高突发 · C_a 2.0</option>
-        <option value="custom">自定义</option>
-      </select>
-    </div>
-    <div class="row hidden" id="arrivalCvCustomRow">
-      <div><label>自定义 C_a</label><div class="hint">到达间隔标准差 ÷ 平均值</div></div>
-      <input type="number" id="arrivalCv" value="1" min="0.05" step="0.05">
-    </div>
-    <div class="row">
-      <div><label>设计峰值系数</label><div class="hint">基于明确时间窗口选择，默认不放大</div></div>
-      <select id="peakFactor"><option value="1">1.0×</option><option value="1.1">1.1×</option><option value="1.3">1.3×</option><option value="1.5">1.5×</option><option value="2">2.0×</option></select>
-    </div>
-
-    <div class="divider"></div>
-
-    <div class="row">
-      <div><label>生产利用率上限</label><div class="hint">为运行波动和维护保留余量</div></div>
-      <select id="maxUtilization"><option value="0.7">70%</option><option value="0.8" selected>80%</option><option value="0.85">85%</option><option value="none">不限制</option></select>
-    </div>
-    <div class="row">
-      <div><label>槽位级冗余</label><div class="hint">默认 N+1；不代表整机或故障域冗余</div></div>
-      <input type="number" id="redundancy" value="1" min="0" step="1">
-    </div>
-  </div>
-
-  <section class="answer result-shell" id="resultShell">
-    <div id="resultContext" class="hint result-context"></div>
-    <div class="share-strip">
-      <div><label style="font-weight:800">分享当前方案</label><div class="hint">参数写入链接并由浏览器读取；成本需显式勾选</div></div>
-      <div>
-        <div class="share-options">
-          <label class="share-option"><input type="checkbox" id="shareCosts">包含成本参数</label>
-          <button class="action" id="copyShareLink" type="button">复制方案链接</button>
+        <div class="field-group">
+          <div class="sla-bar">
+            <div>
+              <div class="field-label">完成时延目标（排队 + 处理）</div>
+              <div class="hint">估算分位时延不得超过目标上限</div>
+            </div>
+            <div class="sla-target">
+              <div class="seg mono-seg" id="pctSeg">
+                <button data-p="0.90" type="button">P90</button>
+                <button data-p="0.95" class="on" type="button">P95</button>
+                <button data-p="0.99" type="button">P99</button>
+              </div>
+              <span class="mono" style="color:var(--muted)">≤</span>
+              <input type="number" id="tol" value="150" aria-label="服务目标上限">
+              <span class="mono" style="color:var(--muted)">s</span>
+            </div>
+          </div>
         </div>
-        <div id="shareStatus" class="hint share-status" aria-live="polite"></div>
-      </div>
+      </section>
+
+      <!-- 02 节点规格与成本 -->
+      <section class="panel" id="procurementPanel">
+        <div class="panel-head">
+          <div class="panel-title"><span class="step-tag">02</span>节点规格与成本（单价可选）</div>
+        </div>
+        <div class="cost-inputs">
+          <div class="cost-input">
+            <label for="resourcesPerNode">每节点资源单元</label>
+            <input type="number" id="resourcesPerNode" value="8" min="1" step="1">
+            <div class="hint">例如每台 8 张卡</div>
+          </div>
+          <div class="cost-input">
+            <label for="resourcesPerSlot">单槽位占用资源</label>
+            <input type="number" id="resourcesPerSlot" value="1" min="1" step="1">
+            <div class="hint">1/4/8 卡 1 服务；16 表示跨 2 节点</div>
+          </div>
+          <div class="cost-input">
+            <label for="resourcePrice">单资源单元月成本</label>
+            <input type="number" id="resourcePrice" value="" min="0" placeholder="可选 · 填任一单价">
+            <div class="hint">如单卡月成本，与节点价双向联动</div>
+          </div>
+          <div class="cost-input">
+            <label for="nodePrice">单节点月成本</label>
+            <input type="number" id="nodePrice" value="" min="0" placeholder="可选 · 填任一单价">
+            <div class="hint">整机月成本，自动换算单资源单元价</div>
+          </div>
+        </div>
+        <div id="packagingSummary" class="packaging-pill"></div>
+        <div id="costError" class="warn hidden" style="margin-top:10px"></div>
+      </section>
+
+      <!-- 03 高级排队假设与生产策略（默认折叠） -->
+      <details class="drawer" id="advancedPolicy">
+        <summary>
+          <span class="drawer-title">排队假设与生产策略</span>
+          <span id="policySummary" class="drawer-summary"></span>
+        </summary>
+        <div class="drawer-body">
+          <div class="row">
+            <div><div class="field-label">到达波动</div><div class="hint">C_a 近似窗口内到达间隔的随机波动</div></div>
+            <select id="arrivalPattern">
+              <option value="0.5">平滑 · C_a 0.5</option>
+              <option value="1" selected>Poisson · C_a 1.0</option>
+              <option value="1.5">突发 · C_a 1.5</option>
+              <option value="2">高突发 · C_a 2.0</option>
+              <option value="custom">自定义</option>
+            </select>
+          </div>
+          <div class="row hidden" id="arrivalCvCustomRow">
+            <div><div class="field-label">自定义 C_a</div><div class="hint">到达间隔标准差 ÷ 平均值</div></div>
+            <input type="number" id="arrivalCv" value="1" min="0.05" step="0.05">
+          </div>
+          <div class="row">
+            <div><div class="field-label">设计峰值系数</div><div class="hint">对窗口平均速率的显式放大，默认 1.0×</div></div>
+            <select id="peakFactor"><option value="1">1.0×</option><option value="1.1">1.1×</option><option value="1.3">1.3×</option><option value="1.5">1.5×</option><option value="2">2.0×</option></select>
+          </div>
+          <div class="row">
+            <div><div class="field-label">生产利用率上限</div><div class="hint">为运行波动和维护预留余量</div></div>
+            <select id="maxUtilization"><option value="0.7">70%</option><option value="0.8" selected>80%</option><option value="0.85">85%</option><option value="none">不限制</option></select>
+          </div>
+          <div class="row">
+            <div><div class="field-label">槽位级冗余</div><div class="hint">默认 N+1 个执行槽位（不代表整机或故障域冗余）</div></div>
+            <input type="number" id="redundancy" value="1" min="0" step="1">
+          </div>
+        </div>
+      </details>
+
+      <!-- 公式与假设（默认折叠） -->
+      <details class="drawer formula" id="formulaDrawer">
+        <summary>
+          <span class="drawer-title">计算公式与模型边界</span>
+          <span class="drawer-summary">G/G/c 近似 · 整节点装箱</span>
+        </summary>
+        <div class="drawer-body">
+          <div class="frow"><code>执行槽位 = 对应上方处理时长口径的 1 个单并发服务通道</code><span>无论该服务占 1/4/8 还是 16 个资源单元，同一时刻处理 1 个任务即计为 1 个执行槽位</span></div>
+          <div class="frow"><code>λ = 每日任务量 × 高峰占比 ÷ 高峰秒数；λ_design = λ × 峰值系数</code><span>将观察窗口平均速率转为设计到达率，也可以直接给定速率</span></div>
+          <div class="frow"><code>a = λ_design × E[S]；C = ErlangC(c, a)，ρ = a / c</code><span>负载量＝平均同时处理的任务数；稳定运行要求执行槽位数 &gt; a</span></div>
+          <div class="frow"><code>W_q ≈ C/(cμ−λ_design) × (C_a² + C_s²)/2</code><span>条件指数等待混合近似后数值反求 Pp；C_a 不能表达相关性或非平稳流量</span></div>
+          <div class="frow"><code>生产容量 = max(c*, ceil(a / 利用率上限)) + 冗余</code><span>生产建议是显式运维策略，与排队理论下限 c* 区分展示</span></div>
+          <div class="frow"><code>节点数：单机 ceil(需求槽位 ÷ floor(每节点资源 ÷ 单槽位占用))；跨节点 需求槽位 × ceil(单槽位占用 ÷ 每节点资源)</code><span>采购按完整节点向上取整；跨节点槽位按整节点独占计算</span></div>
+          <div class="frow"><code>单节点月成本 = 单资源单元月成本 × 每节点资源单元</code><span>两种单价双向联动；折合单槽位价 = 单资源单元价 × 单槽位占用</span></div>
+          <div class="frow"><code>所需资源成本 = 需求槽位 × 单槽位占用 × 单资源单元月成本</code><span>与整节点采购成本对照展示，不相加</span></div>
+          <div class="frow"><code>仿真到达间隔 ~ Gamma(mean=1/λ_design, CV=C_a)</code><span>仿真复核使用 Gamma renewal 近似，不代表相关或非平稳的真实流量轨迹</span></div>
+        </div>
+      </details>
     </div>
-    <div class="procurement-panel">
-      <div class="procurement-heading"><label style="font-weight:800">整节点采购与成本</label><div class="hint">容量按执行槽位计算，采购按完整节点向上取整。槽位与节点单价双向换算；两种成本对照展示，不相加。</div></div>
-      <div class="cost-inputs">
-        <div class="cost-input"><label>每节点槽位数</label><input type="number" id="slotsPerNode" value="8" min="1" step="1"><div class="hint">例如每台 8 个槽位</div></div>
-        <div class="cost-input"><label>单槽位月成本</label><input type="number" id="slotPrice" value="" min="0" placeholder="输入任一单价"><div class="hint">输入后自动换算单节点月成本</div></div>
-        <div class="cost-input"><label>单节点月成本</label><input type="number" id="nodePrice" value="" min="0" placeholder="输入任一单价"><div class="hint">输入后自动换算单槽位月成本</div></div>
-      </div>
-      <div id="costError" class="warn hidden" style="margin:12px 0 0"></div>
+
+    <!-- 右栏：实时结论看板（桌面端吸顶） -->
+    <div class="results-col">
+      <section class="result-shell" id="resultShell">
+        <div id="resultContext" class="result-context"></div>
+        <div id="out"></div>
+      </section>
+
+      <!-- 排队诊断与邻域对照表（默认折叠） -->
+      <details class="drawer" id="detailsDrawer">
+        <summary>
+          <span class="drawer-title">排队诊断与容量对照表</span>
+          <span id="detailsSummary" class="drawer-summary"></span>
+        </summary>
+        <div class="drawer-body">
+          <div id="detailsOut"></div>
+        </div>
+      </details>
+
+      <!-- 离散事件仿真复核 -->
+      <section class="panel" id="simulationPanel">
+        <div class="sim-head">
+          <div>
+            <div class="field-label">仿真校验</div>
+            <div class="hint">显式触发 · Gamma renewal 到达 · 95% 抽样区间</div>
+          </div>
+          <button class="btn-primary" id="runSimulation" type="button">运行校验</button>
+        </div>
+        <div id="simulationResult" class="hint" style="margin-top:10px">解析估算即时更新，仿真仅在点击时运行。</div>
+        <details class="sim-params" id="simParamsDrawer">
+          <summary>仿真参数设置（种子 / 预热 / 计量 / 重复）</summary>
+          <div class="sim-grid">
+            <div><div class="hint">随机种子</div><input type="number" id="simulationSeed" value="20260821"></div>
+            <div><div class="hint">预热任务</div><input type="number" id="warmupTasks" value="2000" min="0" max="100000"></div>
+            <div><div class="hint">每次计量</div><input type="number" id="measuredTasks" value="8000" min="100" max="100000"></div>
+            <div><div class="hint">重复次数</div><input type="number" id="repetitions" value="5" min="2" max="30"></div>
+          </div>
+        </details>
+      </section>
     </div>
-    <div id="out"></div>
-  </section>
-  <div id="detailsOut"></div>
-  <div class="card" id="simulationPanel">
-    <div class="row" style="align-items:flex-start">
-      <div><label style="font-weight:800">仿真校验</label><div class="hint">显式运行 · Gamma renewal 到达 · 公共 FCFS 队列 · 95% 重复运行区间</div></div>
-      <button class="action" id="runSimulation" type="button">运行校验</button>
-    </div>
-    <div class="stats" style="grid-template-columns:repeat(4,1fr)">
-      <div><div class="hint">随机种子</div><input type="number" id="simulationSeed" value="20260821" style="width:100%"></div>
-      <div><div class="hint">预热任务</div><input type="number" id="warmupTasks" value="2000" min="0" max="100000" style="width:100%"></div>
-      <div><div class="hint">每次计量</div><input type="number" id="measuredTasks" value="8000" min="100" max="100000" style="width:100%"></div>
-      <div><div class="hint">重复次数</div><input type="number" id="repetitions" value="5" min="2" max="30" style="width:100%"></div>
-    </div>
-    <div id="simulationResult" class="hint" style="margin-top:12px">解析估算不会自动启动仿真。调整好输入后再运行。</div>
-  </div>
-  <div class="foot">快速解析估算始终即时更新；仿真校验只在明确触发时运行。<br>两者都依赖输入假设，上线前请用真实流量和处理时长校准。</div>
+  </main>
+
+  <footer class="foot">
+    快速解析估算始终即时更新；仿真校验仅在明确触发时运行。两者均依赖输入假设，上线前请以真实流量与耗时校准。
+  </footer>
 </div>
 
-<script type="module">
-import {
-  calculatePackagedCapacityCost,
-  calculateDesignArrivalRate,
-  createEmpiricalServiceModel,
-  createUniformServiceModel,
-  createWorkloadMixServiceModel,
-  estimateCapacityMetrics,
-  findMinimumCapacity,
-  getPercentileEstimate,
-  recommendProductionCapacity,
-  resolveLinkedNodePricing,
-  runSimulationCheck,
-  serviceTimePercentile,
-} from './model.mjs';
-
-function formatSeconds(seconds){
-  if(!Number.isFinite(seconds)) return '∞';
-  return seconds >= 100 ? Math.round(seconds) + 's' : seconds.toFixed(1) + 's';
-}
-function formatRate(perSecond){
-  if(perSecond >= 1) return perSecond.toFixed(2) + ' 任务/秒';
-  if(perSecond * 60 >= 1) return (perSecond * 60).toFixed(1) + ' 任务/分钟';
-  return (perSecond * 3600).toFixed(0) + ' 任务/小时';
-}
-
-let selectedPercentile = 0.95;
-let trafficMode = 'derive';
-let latestScenario = null;
-let scenarioRevision = 0;
-let pricingBasis = null;
-const byId = (id) => document.getElementById(id);
-const SHARED_SCENARIO_VERSION = 1;
-const SHARED_SCENARIO_VALUE_IDS = [
-  'tol','serviceModelKind','tmin','tmax','workloadMix','empiricalSamples',
-  'daily','peakHrs','share','rate','unit','arrivalPattern','arrivalCv',
-  'peakFactor','maxUtilization','redundancy','slotsPerNode',
-  'simulationSeed','warmupTasks','measuredTasks','repetitions',
-];
-const MAX_SHARED_URL_LENGTH = 8000;
-
-document.querySelectorAll('#pctSeg button').forEach((button) => {
-  button.onclick = () => {
-    document.querySelectorAll('#pctSeg button').forEach((item) => item.classList.remove('on'));
-    button.classList.add('on');
-    selectedPercentile = Number.parseFloat(button.dataset.p);
-    render();
-  };
-});
-document.querySelectorAll('#modeSeg button').forEach((button) => {
-  button.onclick = () => {
-    document.querySelectorAll('#modeSeg button').forEach((item) => item.classList.remove('on'));
-    button.classList.add('on');
-    trafficMode = button.dataset.m;
-    byId('directMode').classList.toggle('hidden', trafficMode !== 'direct');
-    byId('deriveMode').classList.toggle('hidden', trafficMode !== 'derive');
-    render();
-  };
-});
-['tol','tmin','tmax','workloadMix','empiricalSamples','rate','unit','daily','peakHrs','share','arrivalCv','peakFactor','maxUtilization','redundancy'].forEach((id) => {
-  byId(id).addEventListener('input', render);
-});
-byId('slotPrice').addEventListener('input', () => syncLinkedPricing('slot'));
-byId('nodePrice').addEventListener('input', () => syncLinkedPricing('node'));
-byId('slotsPerNode').addEventListener('input', () => {
-  const availableBasis = pricingBasis || (byId('nodePrice').value.trim() !== '' ? 'node' : byId('slotPrice').value.trim() !== '' ? 'slot' : null);
-  if(availableBasis) syncLinkedPricing(availableBasis);
-  else render();
-});
-byId('serviceModelKind').addEventListener('input', () => {
-  const kind = byId('serviceModelKind').value;
-  byId('uniformServiceMode').classList.toggle('hidden', kind !== 'uniform');
-  byId('mixServiceMode').classList.toggle('hidden', kind !== 'mix');
-  byId('empiricalServiceMode').classList.toggle('hidden', kind !== 'empirical');
-  render();
-});
-byId('arrivalPattern').addEventListener('input', () => {
-  const pattern = readArrivalPattern();
-  byId('arrivalCvCustomRow').classList.toggle('hidden', !pattern.isCustom);
-  render();
-});
-
-function syncScenarioControls(){
-  document.querySelectorAll('#pctSeg button').forEach((button) => {
-    button.classList.toggle('on', Number.parseFloat(button.dataset.p) === selectedPercentile);
-  });
-  document.querySelectorAll('#modeSeg button').forEach((button) => {
-    button.classList.toggle('on', button.dataset.m === trafficMode);
-  });
-  byId('directMode').classList.toggle('hidden', trafficMode !== 'direct');
-  byId('deriveMode').classList.toggle('hidden', trafficMode !== 'derive');
-  const serviceKind = byId('serviceModelKind').value;
-  byId('uniformServiceMode').classList.toggle('hidden', serviceKind !== 'uniform');
-  byId('mixServiceMode').classList.toggle('hidden', serviceKind !== 'mix');
-  byId('empiricalServiceMode').classList.toggle('hidden', serviceKind !== 'empirical');
-  byId('arrivalCvCustomRow').classList.toggle('hidden', byId('arrivalPattern').value !== 'custom');
-}
-
-function captureSharedScenario(){
-  const values = {};
-  SHARED_SCENARIO_VALUE_IDS.forEach((id) => {
-    values[id] = byId(id).value;
-  });
-  const scenario = {
-    version: SHARED_SCENARIO_VERSION,
-    percentile: selectedPercentile,
-    trafficMode,
-    values,
-  };
-  if(byId('shareCosts').checked){
-    const basis = pricingBasis || (byId('nodePrice').value.trim() !== '' ? 'node' : byId('slotPrice').value.trim() !== '' ? 'slot' : null);
-    if(basis){
-      readNodePricing();
-      scenario.pricing = {
-        basis,
-        value: byId(basis === 'node' ? 'nodePrice' : 'slotPrice').value,
-      };
-    }
-  }
-  return scenario;
-}
-
-function buildSharedScenarioUrl(){
-  const url = new URL(window.location.href);
-  url.hash = 'scenario=' + encodeURIComponent(JSON.stringify(captureSharedScenario()));
-  const sharedUrl = url.toString();
-  if(sharedUrl.length > MAX_SHARED_URL_LENGTH){
-    throw new RangeError('当前参数生成的链接过长，请减少实测样本后重试。');
-  }
-  return sharedUrl;
-}
-
-function applySharedScenarioFromHash(){
-  if(!window.location.hash.startsWith('#scenario=')) return;
-  try {
-    if(window.location.href.length > MAX_SHARED_URL_LENGTH) throw new RangeError('分享链接过长');
-    const scenario = JSON.parse(decodeURIComponent(window.location.hash.slice('#scenario='.length)));
-    if(!scenario || scenario.version !== SHARED_SCENARIO_VERSION || !scenario.values || typeof scenario.values !== 'object'){
-      throw new TypeError('链接版本不受支持');
-    }
-    if(![0.9,0.95,0.99].includes(scenario.percentile)) throw new TypeError('服务分位无效');
-    if(!['derive','direct'].includes(scenario.trafficMode)) throw new TypeError('流量模式无效');
-    const pendingValues = {};
-    SHARED_SCENARIO_VALUE_IDS.forEach((id) => {
-      const value = scenario.values[id];
-      if(value === undefined) return;
-      if(typeof value !== 'string') throw new TypeError(id + ' 参数无效');
-      pendingValues[id] = value;
-    });
-    const allowedValues = {
-      serviceModelKind: ['uniform','mix','empirical'],
-      unit: ['3600','60','1'],
-      arrivalPattern: ['0.5','1','1.5','2','custom'],
-      peakFactor: ['1','1.1','1.3','1.5','2'],
-      maxUtilization: ['0.7','0.8','0.85','none'],
-    };
-    Object.entries(allowedValues).forEach(([id, allowed]) => {
-      const value = pendingValues[id];
-      if(value !== undefined && !allowed.includes(value)) throw new TypeError(id + ' 参数无效');
-    });
-    let resolvedPricing = null;
-    let resolvedPricingBasis = null;
-    if(scenario.pricing !== undefined){
-      if(!scenario.pricing || !['slot','node'].includes(scenario.pricing.basis) || typeof scenario.pricing.value !== 'string'){
-        throw new TypeError('成本参数无效');
-      }
-      const price = Number(scenario.pricing.value);
-      const slotsPerNode = Number(pendingValues.slotsPerNode ?? byId('slotsPerNode').value);
-      resolvedPricing = resolveLinkedNodePricing({
-        slotsPerNode,
-        ...(scenario.pricing.basis === 'slot' ? {monthlySlotPrice:price} : {monthlyNodePrice:price}),
-      });
-      resolvedPricingBasis = scenario.pricing.basis;
-    }
-    SHARED_SCENARIO_VALUE_IDS.forEach((id) => {
-      if(pendingValues[id] !== undefined) byId(id).value = pendingValues[id];
-    });
-    byId('slotPrice').value = '';
-    byId('nodePrice').value = '';
-    byId('shareCosts').checked = false;
-    pricingBasis = null;
-    if(resolvedPricing){
-      byId('slotPrice').value = formatPriceInput(resolvedPricing.monthlySlotPrice);
-      byId('nodePrice').value = formatPriceInput(resolvedPricing.monthlyNodePrice);
-      byId('shareCosts').checked = true;
-      pricingBasis = resolvedPricingBasis;
-    }
-    selectedPercentile = scenario.percentile;
-    trafficMode = scenario.trafficMode;
-    syncScenarioControls();
-    byId('shareStatus').textContent = '已载入分享方案';
-  } catch(error) {
-    byId('shareStatus').textContent = '⚠ 分享链接无效：' + error.message;
-  }
-}
-
-byId('copyShareLink').onclick = async () => {
-  try {
-    const sharedUrl = buildSharedScenarioUrl();
-    if(!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function'){
-      throw new Error('当前浏览器不支持自动复制');
-    }
-    await navigator.clipboard.writeText(sharedUrl);
-    const includesPricing = byId('shareCosts').checked && (byId('slotPrice').value.trim() !== '' || byId('nodePrice').value.trim() !== '');
-    byId('shareStatus').textContent = includesPricing ? '✓ 方案链接已复制（包含成本）' : '✓ 方案链接已复制（未包含成本）';
-  } catch(error) {
-    byId('shareStatus').textContent = '⚠ ' + error.message;
-  }
-};
-
-function readArrivalPattern(){
-  const selectedPattern = byId('arrivalPattern').value;
-  const isCustom = selectedPattern === 'custom';
-  return {
-    isCustom,
-    arrivalCv: isCustom
-      ? Math.max(0.05, Number.parseFloat(byId('arrivalCv').value) || 1)
-      : Number.parseFloat(selectedPattern),
-  };
-}
-
-function readServiceModel(){
-  const kind = byId('serviceModelKind').value;
-  if(kind === 'mix'){
-    return {
-      model: createWorkloadMixServiceModel(byId('workloadMix').value),
-      label: 'Workload Mix',
-    };
-  }
-  if(kind === 'empirical'){
-    return {
-      model: createEmpiricalServiceModel(byId('empiricalSamples').value),
-      label: '实测经验分布',
-    };
-  }
-  const minServiceTime = Number.parseFloat(byId('tmin').value);
-  const maxServiceTime = Number.parseFloat(byId('tmax').value);
-  return {
-    model: createUniformServiceModel({ minServiceTime, maxServiceTime }),
-    label: 'Uniform 区间',
-  };
-}
-
-function readOptionalPrice(id, label){
-  const text = byId(id).value.trim();
-  if(text === '') return undefined;
-  const value = Number(text);
-  if(!Number.isFinite(value) || value < 0){
-    throw new RangeError(label + '必须是大于或等于 0 的有限数值');
-  }
-  return value;
-}
-
-function formatPriceInput(value){
-  return Number(value.toFixed(12)).toString();
-}
-
-function syncLinkedPricing(source){
-  pricingBasis = source;
-  const sourceId = source === 'slot' ? 'slotPrice' : 'nodePrice';
-  const targetId = source === 'slot' ? 'nodePrice' : 'slotPrice';
-  const text = byId(sourceId).value.trim();
-  if(text === ''){
-    byId(targetId).value = '';
-    render();
-    return;
-  }
-  const value = Number(text);
-  const slotsPerNode = Number(byId('slotsPerNode').value);
-  if(Number.isFinite(value) && value >= 0 && Number.isInteger(slotsPerNode) && slotsPerNode > 0){
-    const pricing = resolveLinkedNodePricing({
-      slotsPerNode,
-      ...(source === 'slot' ? {monthlySlotPrice:value} : {monthlyNodePrice:value}),
-    });
-    byId(targetId).value = formatPriceInput(
-      source === 'slot' ? pricing.monthlyNodePrice : pricing.monthlySlotPrice,
-    );
-  }
-  render();
-}
-
-function initializeLinkedPricing(){
-  if(byId('nodePrice').value.trim() !== ''){
-    syncLinkedPricing('node');
-  } else if(byId('slotPrice').value.trim() !== ''){
-    syncLinkedPricing('slot');
-  } else {
-    render();
-  }
-}
-
-function readNodePricing(){
-  const slotsPerNode = Number(byId('slotsPerNode').value);
-  if(!Number.isInteger(slotsPerNode) || slotsPerNode <= 0){
-    throw new RangeError('每节点槽位数必须是正整数');
-  }
-  return {
-    slotsPerNode,
-    monthlySlotPrice: readOptionalPrice('slotPrice', '单槽位月成本'),
-    monthlyNodePrice: readOptionalPrice('nodePrice', '单节点月成本'),
-  };
-}
-
-function getTraffic(){
-  if(trafficMode === 'direct'){
-    return {
-      arrivalRate: (Number.parseFloat(byId('rate').value) || 0) / Number.parseFloat(byId('unit').value),
-      dailyTaskVolume: undefined,
-    };
-  }
-  const dailyTaskVolume = Number.parseFloat(byId('daily').value) || 0;
-  const peakHours = Math.max(0.01, Number.parseFloat(byId('peakHrs').value) || 1);
-  const peakShare = (Number.parseFloat(byId('share').value) || 0) / 100;
-  return {
-    arrivalRate: (dailyTaskVolume * peakShare) / (peakHours * 3600),
-    dailyTaskVolume,
-  };
-}
-
-function render(){
-  scenarioRevision += 1;
-  latestScenario = null;
-  byId('resultContext').textContent = '';
-  byId('detailsOut').innerHTML = '';
-  byId('simulationResult').innerHTML = '解析输入已变化；需要时请重新运行仿真校验。';
-  let service;
-  try {
-    service = readServiceModel();
-    byId('serviceError').classList.add('hidden');
-    byId('serviceError').textContent = '';
-  } catch(error) {
-    byId('serviceError').classList.remove('hidden');
-    byId('serviceError').textContent = '⚠ ' + error.message;
-    byId('out').innerHTML = '<div class="card hint">请先修正服务时间模型输入。</div>';
-    return;
-  }
-  const serviceModel = service.model;
-  const { meanServiceTime, serviceCv } = serviceModel;
-  const servicePercentile = serviceTimePercentile(serviceModel, selectedPercentile);
-  let pricing;
-  try {
-    pricing = readNodePricing();
-    byId('costError').classList.add('hidden');
-    byId('costError').textContent = '';
-  } catch(error) {
-    byId('costError').classList.remove('hidden');
-    byId('costError').textContent = '⚠ ' + error.message;
-    byId('out').innerHTML = '<div class="card hint">请先修正整节点采购与成本输入。</div>';
-    return;
-  }
-  const objectiveSeconds = Math.max(1, Number.parseFloat(byId('tol').value) || 150);
-  const traffic = getTraffic();
-  const peakFactor = Number.parseFloat(byId('peakFactor').value) || 1;
-  const { arrivalCv } = readArrivalPattern();
-  const designArrivalRate = calculateDesignArrivalRate({
-    observedRate: traffic.arrivalRate,
-    peakFactor,
-  });
-  const offeredLoad = designArrivalRate * meanServiceTime;
-  const percentileName = {0.9:'P90',0.95:'P95',0.99:'P99'}[selectedPercentile];
-  byId('resultContext').textContent =
-    `${service.label} · 设计到达率 ${formatRate(designArrivalRate)} · C_a ${arrivalCv.toFixed(2)} · 估算 ${percentileName} ≤ ${objectiveSeconds}s`;
-
-  if(trafficMode === 'derive'){
-    const peakShare = (Number.parseFloat(byId('share').value) || 0) / 100;
-    const peakTasks = traffic.dailyTaskVolume * peakShare;
-    let derivedText = '→ 高峰时段平均速率 ≈ ' + formatRate(traffic.arrivalRate) +
-      '（' + Math.round(peakTasks) + ' 个任务 / ' + byId('peakHrs').value + 'h）';
-    if(peakFactor !== 1){
-      derivedText += ' · 设计到达率 ' + formatRate(designArrivalRate);
-    }
-    if((Number.parseFloat(byId('peakHrs').value) || 1) * 3600 < 10 * meanServiceTime){
-      derivedText += ' ⚠ 窗口过短，稳态近似可能不可靠';
-    }
-    byId('derivedRate').textContent = derivedText;
-  }
-
-  if(objectiveSeconds <= servicePercentile){
-    byId('out').innerHTML = `<div class="warn"><b>⚠ 服务目标不高于任务处理时长本身的 ${percentileName}（≈ ${Math.round(servicePercentile)}s）</b>
-      <div class="hint" style="margin-top:6px">增加执行槽位只能减少排队，不能缩短任务自身的处理时长。请优化处理时长或放宽服务目标。</div></div>`;
-    return;
-  }
-  if(designArrivalRate <= 0){
-    byId('out').innerHTML = '<div class="card hint">请填写每日任务量或持续到达率。</div>';
-    return;
-  }
-
-  const capacityResult = findMinimumCapacity({
-    arrivalRate: designArrivalRate,
-    arrivalCv,
-    serviceModel,
-    percentile: selectedPercentile,
-    objectiveSeconds,
-  });
-  if(capacityResult.status !== 'found'){
-    byId('out').innerHTML = `<div class="warn"><b>⚠ 在安全搜索上限内未找到可行容量</b>
-      <div class="hint" style="margin-top:6px">请检查输入规模与服务目标；计算器不会用“至少多少”代替未找到的答案。</div></div>`;
-    return;
-  }
-
-  const capacity = capacityResult.capacity;
-  const metrics = capacityResult.metrics;
-  const maxUtilization = byId('maxUtilization').value === 'none'
-    ? null
-    : Number.parseFloat(byId('maxUtilization').value);
-  const redundancy = Math.max(0, Number.parseInt(byId('redundancy').value, 10) || 0);
-  const production = recommendProductionCapacity({
-    theoreticalCapacity: capacity,
-    offeredLoad,
-    maxUtilization,
-    redundancy,
-  });
-  const calculateDisplayedCost = (slotCount) => {
-    return calculatePackagedCapacityCost({
-      capacity: slotCount,
-      ...pricing,
-      dailyTaskVolume: traffic.dailyTaskVolume,
-    });
-  };
-  const theoreticalCost = calculateDisplayedCost(capacity);
-  const productionCost = calculateDisplayedCost(production.productionCapacity);
-  const selectedEstimate = getPercentileEstimate(metrics, selectedPercentile);
-  latestScenario = {
-    analyticalCapacity: capacity,
-    arrivalRate: designArrivalRate,
-    arrivalCv,
-    serviceModel,
-    percentile: selectedPercentile,
-    objectiveSeconds,
-  };
-
-  const utilizationPolicy = maxUtilization === null ? '不限制利用率' : `利用率 ≤ ${(maxUtilization * 100).toFixed(0)}%`;
-  const packagingText = (cost) =>
-    `${cost.nodeCount} 个节点 · ${cost.allocatedCapacity} 个已采购槽位 · 装箱余量 ${cost.packagingHeadroom}`;
-  const formatCost = (value) => value.toLocaleString(undefined, {maximumFractionDigits:2});
-  let html = `<div class="capacity-grid">
-      <div class="capacity-result"><div class="hint">理论最少</div><div class="big">${capacity} <span style="font-size:15px;color:var(--muted)">个执行槽位</span></div>
-        <div class="sub">利用率 ${(metrics.utilization * 100).toFixed(0)}% · 估算 ${percentileName} ${formatSeconds(selectedEstimate)}</div>
-        <div class="packaging">${packagingText(theoreticalCost)}</div></div>
-      <div class="capacity-result production"><div class="hint">生产建议</div><div class="big">${production.productionCapacity} <span style="font-size:15px;color:var(--muted)">个执行槽位</span></div>
-        <div class="sub">${utilizationPolicy} · N+${production.redundancy}</div>
-        <div class="packaging">${packagingText(productionCost)}</div></div>
-    </div>`;
-  const quoteCards = [
-    {label:'所需槽位成本', monthly:'monthlyRequiredSlotCost', perTask:'requiredSlotCostPerTask', hint:'所需执行槽位 × 单槽位月成本（不含装箱余量）'},
-    {label:'整节点采购成本', monthly:'monthlyNodeCost', perTask:'nodeCostPerTask', hint:'完整节点数 × 单节点月成本（包含装箱余量）'},
-  ].map((quote) => {
-    const theoreticalMonthly = theoreticalCost[quote.monthly];
-    const productionMonthly = productionCost[quote.monthly];
-    const theoreticalPerTask = theoreticalCost[quote.perTask];
-    const perTask = theoreticalPerTask === null ? '' :
-      `<div class="per-task-cost"><div>· 理论 ${theoreticalPerTask.toFixed(3)} / 任务</div><div>· 生产 ${productionCost[quote.perTask].toFixed(3)} / 任务</div></div>`;
-    const total = theoreticalMonthly === null
-      ? '<div class="total" style="color:var(--muted)">待填写单价</div>'
-      : `<div class="total">理论 ${formatCost(theoreticalMonthly)} /月<br>生产 ${formatCost(productionMonthly)} /月</div>`;
-    return `<div class="quote"><label>${quote.label}</label>${total}<div class="hint">${quote.hint}</div>${perTask}</div>`;
-  });
-  html += `<div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line)"><div class="hint">采购成本 · 所需容量与整节点采购对照，不相加</div><div class="quote-grid">${quoteCards.join('')}</div>`;
-  if(theoreticalCost.monthlyRequiredSlotCost !== null){
-    if(trafficMode === 'direct'){
-      html += '<div class="hint" style="margin-top:10px">直接速率模式没有独立每日任务量，因此不估算单任务成本。</div>';
-    } else {
-      html += `<div class="hint" style="margin-top:10px">单任务折算基于月任务量 ${Math.round(traffic.dailyTaskVolume * 30).toLocaleString()}</div>`;
-    }
-  }
-  html += '</div>';
-  byId('out').innerHTML = html;
-
-  let detailsHtml = `<div class="stats" style="grid-template-columns:1fr 1fr">
-    <div class="stat"><div class="l">高峰时段平均速率</div><div class="v" style="color:var(--indigo)">${formatRate(traffic.arrivalRate)}</div><div class="s">观察窗口</div></div>
-    <div class="stat"><div class="l">设计到达率</div><div class="v" style="color:var(--teal)">${formatRate(designArrivalRate)}</div><div class="s">峰值系数 ${peakFactor.toFixed(1)}×</div></div>
-  </div><div class="stats" style="grid-template-columns:1fr 1fr">
-    <div class="stat"><div class="l">到达变异 C_a</div><div class="v" style="color:${arrivalCv <= 1 ? 'var(--green)' : 'var(--amber)'}">${arrivalCv.toFixed(2)}</div><div class="s">到达间隔近似</div></div>
-    <div class="stat"><div class="l">负载量 a</div><div class="v" style="color:var(--teal)">${offeredLoad.toFixed(1)}</div><div class="s">平均在处理任务数</div></div>
-  </div>`;
-  detailsHtml += `<div class="stats">
-    <div class="stat"><div class="l">服务变异 C_s</div><div class="v" style="color:${serviceCv < 0.4 ? 'var(--green)' : 'var(--amber)'}">${serviceCv.toFixed(2)}</div><div class="s">越小越集中</div></div>
-    <div class="stat"><div class="l">平均处理时长 E[S]</div><div class="v">${meanServiceTime.toFixed(0)}s</div></div>
-    <div class="stat"><div class="l">${percentileName} 服务时间下界</div><div class="v" style="color:var(--muted)">${Math.round(servicePercentile)}s</div><div class="s">无排队时</div></div>
-  </div>`;
-
-  const firstCandidate = Math.max(capacityResult.minimumStableCapacity, capacity - 4);
-  const lastCandidate = capacity + 4;
-  const rows = [];
-  for(let candidate = firstCandidate; candidate <= lastCandidate; candidate += 1){
-    const candidateMetrics = estimateCapacityMetrics({
-      capacity: candidate,
-      arrivalRate: designArrivalRate,
-      arrivalCv,
-      serviceModel,
-    });
-    rows.push({
-      capacity: candidate,
-      metrics: candidateMetrics,
-      meets: getPercentileEstimate(candidateMetrics, selectedPercentile) <= objectiveSeconds,
-    });
-  }
-  const highlightedPercentile = Math.round(selectedPercentile * 100);
-  detailsHtml += `<div class="card"><div class="hint" style="margin-bottom:8px">最小解附近各容量的估算完成时延（绿=达标，高亮列=${percentileName}）</div><div class="scroll"><table>
-    <tr><th>执行槽位</th><th>利用率</th><th>估算平均</th><th class="${highlightedPercentile === 90 ? 'colhi' : ''}">估算 P90</th><th class="${highlightedPercentile === 95 ? 'colhi' : ''}">估算 P95</th><th class="${highlightedPercentile === 99 ? 'colhi' : ''}">估算 P99</th><th></th></tr>`;
-  rows.forEach((row) => {
-    const classes = (row.meets ? 'meets ' : '') + (row.capacity === capacity ? 'first' : '');
-    detailsHtml += `<tr class="${classes}"><td>${row.capacity}</td><td>${(row.metrics.utilization * 100).toFixed(0)}%</td><td>${formatSeconds(row.metrics.mean)}</td>
-      <td class="${highlightedPercentile === 90 ? 'colhi' : ''}">${formatSeconds(row.metrics.p90)}</td><td class="${highlightedPercentile === 95 ? 'colhi' : ''}">${formatSeconds(row.metrics.p95)}</td><td class="${highlightedPercentile === 99 ? 'colhi' : ''}">${formatSeconds(row.metrics.p99)}</td><td>${row.meets ? '✓' : ''}</td></tr>`;
-  });
-  detailsHtml += '</table></div></div>';
-  detailsHtml += `<div class="note">📌 当前结果是快速工程估算，不是生产实测值。适用于任务进入一个公共队列、执行槽位近似同质且每个槽位同时只处理一个任务的系统；多阶段流水线、动态批处理、优先级和多资源任务不在当前模型范围内。</div>`;
-  byId('detailsOut').innerHTML = detailsHtml;
-}
-
-function executeSimulation(input){
-  if(typeof Worker === 'undefined'){
-    return Promise.resolve(runSimulationCheck(input));
-  }
-  return new Promise((resolve, reject) => {
-    const worker = new Worker('./simulation-worker.mjs', {type:'module'});
-    worker.onmessage = ({data}) => {
-      worker.terminate();
-      if(data.error) reject(new Error(data.error));
-      else resolve(data.result);
-    };
-    worker.onerror = (event) => {
-      worker.terminate();
-      reject(new Error(event.message || '仿真 Worker 运行失败'));
-    };
-    worker.postMessage(input);
-  });
-}
-
-function readSimulationInteger(id){
-  const text = byId(id).value.trim();
-  return text === '' ? Number.NaN : Number(text);
-}
-
-byId('runSimulation').onclick = async () => {
-  if(!latestScenario){
-    byId('simulationResult').textContent = '请先提供有效的解析输入。';
-    return;
-  }
-  const scenario = latestScenario;
-  const revision = scenarioRevision;
-  const button = byId('runSimulation');
-  button.disabled = true;
-  button.textContent = '校验中…';
-  byId('simulationResult').textContent = '正在运行带预热的重复离散事件仿真…';
-  try {
-    const warmupTasks = readSimulationInteger('warmupTasks');
-    const measuredTasks = readSimulationInteger('measuredTasks');
-    const repetitions = readSimulationInteger('repetitions');
-    const seed = readSimulationInteger('simulationSeed');
-    const result = await executeSimulation({
-      ...scenario,
-      warmupTasks,
-      measuredTasks,
-      repetitions,
-      seed,
-    });
-    if(revision !== scenarioRevision){
-      byId('simulationResult').textContent = '解析输入已变化；已忽略旧场景的仿真结果，请重新运行。';
-      return;
-    }
-    const percentileName = {0.9:'P90',0.95:'P95',0.99:'P99'}[scenario.percentile];
-    const metricName = percentileName.toLowerCase();
-    let html = result.status === 'found'
-      ? `<div class="note">仿真校验建议：至少 <b>${result.recommendedCapacity} 个执行槽位</b>。判定标准是 ${percentileName} 的 95% 区间上界不超过 ${scenario.objectiveSeconds}s。</div>`
-      : '<div class="warn"><b>在仿真安全搜索上限内未找到可信达标容量。</b></div>';
-    html += `<div class="scroll"><table><tr><th>执行槽位</th><th>${percentileName} 点估计</th><th>95% 区间</th><th>判定</th></tr>`;
-    result.evaluations.forEach((evaluation) => {
-      const metric = evaluation.simulation[metricName];
-      html += `<tr class="${evaluation.meetsObjective ? 'meets' : ''}"><td>${evaluation.capacity}</td><td>${formatSeconds(metric.estimate)}</td><td>${formatSeconds(metric.lower)} – ${formatSeconds(metric.upper)}</td><td>${evaluation.meetsObjective ? '✓' : '未可信达标'}</td></tr>`;
-    });
-    html += `</table></div><div class="hint" style="margin-top:8px">Gamma renewal 到达；种子 ${seed}；预热 ${warmupTasks.toLocaleString()}；每个候选 ${repetitions} 次 × ${measuredTasks.toLocaleString()} 个计量任务。区间反映重复运行的抽样不确定性，不是生产保证。</div>`;
-    byId('simulationResult').innerHTML = html;
-  } catch(error) {
-    if(revision !== scenarioRevision){
-      byId('simulationResult').textContent = '解析输入已变化；已忽略旧场景的仿真结果，请重新运行。';
-    } else {
-      byId('simulationResult').innerHTML = `<div class="warn"><b>⚠ 仿真输入无效</b><div class="hint">${error.message}</div></div>`;
-    }
-  } finally {
-    button.disabled = false;
-    button.textContent = '运行校验';
-  }
-};
-
-applySharedScenarioFromHash();
-initializeLinkedPricing();
-</script>
+<script type="module" src="./app.mjs"></script>
+</body>
+</html>

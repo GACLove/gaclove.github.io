@@ -1,4 +1,4 @@
-import { runSimulationCheck } from './model.mjs';
+import { runSimulationCheck } from './simulation.mjs';
 
 self.onmessage = ({ data }) => {
   try {

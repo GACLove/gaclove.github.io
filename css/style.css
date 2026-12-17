@@ -1360,10 +1360,15 @@ body {
 .show-home .show-heading-link span {
   color: var(--show-green);
 }
-.show-home .show-focus-grid,
-.show-home .show-work-grid {
+.show-home .show-focus-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--show-line);
+}
+.show-home .show-work-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
   gap: 1px;
   background: var(--show-line);
 }

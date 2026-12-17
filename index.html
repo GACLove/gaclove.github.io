@@ -6,12 +6,12 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="HandheldFriendly" content="True">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5" />
-    <meta name="description" content="个人展示页，记录工具、笔记和正在发生的事。">
+    <meta name="description" content="PengGao (@GACLove) 的技术名片 — AI Inference Systems（多模态、图像与视频生成的生产级推理系统）。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Threeoff">
-<meta property="og:url" content="http://gaclove.github.io/">
+<meta property="og:url" content="https://gaclove.github.io/">
 <meta property="og:site_name" content="Threeoff">
-<meta property="og:description" content="个人展示页，记录工具、笔记和正在发生的事。">
+<meta property="og:description" content="PengGao (@GACLove) 的技术名片 — AI Inference Systems（多模态、图像与视频生成的生产级推理系统）。">
 <meta property="og:locale" content="zh_CN">
 <meta property="article:author" content="gaopeng">
 <meta name="twitter:card" content="summary">
@@ -89,9 +89,7 @@
    --><!--
      --><li><a href="/about/">关于</a></li><!--
    --><!--
-     --><li><a href="/archives/">笔记</a></li><!--
-   --><!--
-     --><li><a target="_blank" rel="noopener" href="https://github.com/gaclove">GitHub</a></li><!--
+     --><li><a target="_blank" rel="noopener" href="https://github.com/GACLove">GitHub</a></li><!--
    --><!--
      --><li><a href="/capacity-calc/">工具</a></li><!--
    -->
@@ -102,102 +100,99 @@
         
         <main class="showcase-home">
   <section class="show-hero" aria-labelledby="show-hero-title">
-    <div class="show-kicker"><span class="show-signal-dot"></span> personal index / 2026</div>
+    <div class="show-kicker"><span class="show-signal-dot"></span> AI Inference Systems · Beijing / 2026</div>
     <div class="show-hero-grid">
       <div class="show-hero-copy">
-        <p class="show-eyebrow">Threeoff / gaopeng</p>
-        <h1 id="show-hero-title">我在做什么，<br><em>我留下什么。</em></h1>
-        <p class="show-lede">这里是我的个人展示页。工具、笔记和一些还没归档的想法，都放在这里。</p>
+        <p class="show-eyebrow">Threeoff / PengGao (@GACLove)</p>
+        <h1 id="show-hero-title">AI Inference<br><em>Systems.</em></h1>
+        <p class="show-tagline">Make models run. Make systems scale.</p>
+        <p class="show-lede">专注多模态、图像与视频生成的生产级推理系统——从模型接入与底层加速，到分布式调度与算力容量规划。</p>
+        <div class="show-pipeline" aria-label="技术主线">
+          <span>Models</span><i>→</i><span>Runtime</span><i>→</i><span>Optimization</span><i>→</i><span>Distributed Serving</span>
+        </div>
         <div class="show-actions">
           <a class="show-button" href="/capacity-calc/">打开容量计算器 <span>↗</span></a>
-          <a class="show-text-link" href="/about/">了解我 <span>↗</span></a>
+          <a class="show-text-link" href="/about/">关于我 <span>↗</span></a>
+          <a class="show-text-link" href="https://github.com/GACLove" target="_blank" rel="noopener me">GitHub <span>↗</span></a>
         </div>
       </div>
-      <aside class="show-feature" aria-label="当前作品">
-        <div class="show-feature-top"><span>currently / 01</span><span class="show-live">live</span></div>
+      <a class="show-feature" href="/capacity-calc/" aria-label="打开 Capacity Planner 容量规划计算器">
+        <div class="show-feature-top"><span>featured tool / 01</span><span class="show-live">live</span></div>
         <div class="show-feature-mark">CAPACITY<br><span>PLANNER</span></div>
         <div class="show-feature-rule"></div>
         <div class="show-feature-bottom"><span>queueing</span><span>packaging</span><span>cost</span></div>
-      </aside>
+      </a>
+    </div>
+  </section>
+
+  <section class="show-section" aria-labelledby="show-focus-title">
+    <div class="show-section-heading">
+      <span class="show-section-index">01 / focus</span>
+      <div>
+        <h2 id="show-focus-title">工程方向</h2>
+        <p>把多模态与生成模型稳定跑进大规模生产环境。</p>
+      </div>
+    </div>
+    <div class="show-focus-grid">
+      <div class="show-focus-item">
+        <div class="show-card-top"><span>01</span><span class="show-card-status">RUNTIME</span></div>
+        <h3>Runtime</h3>
+        <p>Model integration, LoRA, checkpoint adaptation &amp; generative pipelines.</p>
+        <div class="show-focus-zh">模型接入、LoRA 与权重适配、生成推理流水线。</div>
+      </div>
+      <div class="show-focus-item">
+        <div class="show-card-top"><span>02</span><span class="show-card-status">OPTIMIZATION</span></div>
+        <h3>Optimization</h3>
+        <p>GPU memory, quantization, attention &amp; CUDA/Triton kernels.</p>
+        <div class="show-focus-zh">显存优化、量化加速、Attention 与 CUDA/Triton 算子。</div>
+      </div>
+      <div class="show-focus-item">
+        <div class="show-card-top"><span>03</span><span class="show-card-status">SERVING</span></div>
+        <h3>Serving</h3>
+        <p>Distributed workers, scheduling, multi-cluster routing &amp; reliability.</p>
+        <div class="show-focus-zh">分布式 Worker、任务调度、多集群路由与系统稳定性。</div>
+      </div>
     </div>
   </section>
 
   <section class="show-section" aria-labelledby="show-work-title">
     <div class="show-section-heading">
-      <span class="show-section-index">01 / work</span>
+      <span class="show-section-index">02 / work</span>
       <div>
-        <h2 id="show-work-title">正在维护</h2>
-        <p>少量项目，保持它们真的能用。</p>
+        <h2 id="show-work-title">工具与开源</h2>
+        <p>在线工程工具与关注维护的开源生态。</p>
       </div>
+      <a class="show-heading-link" href="https://github.com/GACLove" target="_blank" rel="noopener me">GitHub 全部仓库 <span>↗</span></a>
     </div>
     <div class="show-work-grid">
       <a class="show-card show-card-featured" href="/capacity-calc/">
         <div class="show-card-top"><span>01</span><span class="show-card-status">LIVE TOOL</span></div>
         <h3>Capacity planner</h3>
-        <p>从排队时延、资源装箱到整节点成本，做一份能解释结果的容量规划。</p>
-        <div class="show-card-foot"><span>计算工具</span><span>打开 <b>↗</b></span></div>
+        <p>从排队时延、单机/跨节点资源装箱到整节点成本，提供实时图解与仿真复核的容量估算工具。</p>
+        <div class="show-card-foot"><span>Serving · 在线工具</span><span>打开 <b>↗</b></span></div>
       </a>
-      <a class="show-card" href="/archives/">
-        <div class="show-card-top"><span>02</span><span>2018 / 2021</span></div>
-        <h3>Field notes</h3>
-        <p>命令、故障、编译器和那些当时值得记下来的解决办法。</p>
-        <div class="show-card-foot"><span>7 篇笔记</span><span>查看 <b>↗</b></span></div>
+      <a class="show-card" href="https://github.com/ModelTC/LightX2V" target="_blank" rel="noopener">
+        <div class="show-card-top"><span>02</span><span>PINNED</span></div>
+        <h3>LightX2V</h3>
+        <p>轻量化图像、视频与动作生成推理框架，涵盖蒸馏加速（Qwen-Image-Lightning）与 ComfyUI 封装。</p>
+        <div class="show-card-foot"><span>ModelTC / Inference</span><span>查看 <b>↗</b></span></div>
       </a>
-      <a class="show-card" href="https://github.com/gaclove" target="_blank" rel="noopener me">
-        <div class="show-card-top"><span>03</span><span>source</span></div>
-        <h3>GitHub</h3>
-        <p>代码、实验和没有被整理成文章的东西。</p>
-        <div class="show-card-foot"><span>公开仓库</span><span>前往 <b>↗</b></span></div>
+      <a class="show-card" href="https://github.com/GACLove/ComfyUI-VFI" target="_blank" rel="noopener me">
+        <div class="show-card-top"><span>03</span><span>OPEN SOURCE</span></div>
+        <h3>ComfyUI-VFI</h3>
+        <p>基于 RIFE 的 ComfyUI 视频插帧扩展节点，支持帧率转换、缩放档位调节与内置模型缓存。</p>
+        <div class="show-card-foot"><span>GACLove / Video</span><span>查看 <b>↗</b></span></div>
       </a>
-    </div>
-  </section>
-
-  <section class="show-section show-notebook" aria-labelledby="show-notes-title">
-    <div class="show-section-heading">
-      <span class="show-section-index">02 / notes</span>
-      <div>
-        <h2 id="show-notes-title">最近翻到</h2>
-        <p>旧文章不是首页的主角，但它们还在。</p>
-      </div>
-      <a class="show-heading-link" href="/archives/">全部笔记 <span>↗</span></a>
-    </div>
-    <div class="show-notes-list">
-      
-      <a class="show-note" href="/%E5%B8%B8%E7%94%A8%E7%9A%84%E7%AB%AF%E5%8F%A3/">
-        <span class="show-note-number">01</span>
-        <span class="show-note-title">常用的端口</span>
-        <time datetime="2021-10-16T10:02:40.000Z">2021.10</time>
-        <span class="show-note-arrow">↗</span>
-      </a>
-      
-      <a class="show-note" href="/ffmpeg-prebuit%E7%9A%84%E4%B8%8B%E8%BD%BD%E9%93%BE%E6%8E%A5/">
-        <span class="show-note-number">02</span>
-        <span class="show-note-title">ffmpeg-prebuit的下载链接</span>
-        <time datetime="2021-05-10T10:34:36.000Z">2021.05</time>
-        <span class="show-note-arrow">↗</span>
-      </a>
-      
-      <a class="show-note" href="/flask%E5%BF%AB%E9%80%9F%E4%B8%8A%E6%89%8B/">
-        <span class="show-note-number">03</span>
-        <span class="show-note-title">Flask快速上手</span>
-        <time datetime="2021-05-10T10:34:36.000Z">2021.05</time>
-        <span class="show-note-arrow">↗</span>
-      </a>
-      
-      <a class="show-note" href="/CUDA%E5%B8%B8%E8%A7%81%E9%94%99%E8%AF%AF%E6%8E%92%E6%9F%A5/">
-        <span class="show-note-number">04</span>
-        <span class="show-note-title">CUDA常见错误排查</span>
-        <time datetime="2019-12-27T13:18:12.000Z">2019.12</time>
-        <span class="show-note-arrow">↗</span>
-      </a>
-      
     </div>
   </section>
 
   <section class="show-closing" aria-label="站点说明">
     <div class="show-closing-mark">///</div>
-    <p>Keep the useful parts.<br><em>把有用的留下。</em></p>
-    <a class="show-text-link" href="mailto:gaopeng0108@126.com">联系我 <span>↗</span></a>
+    <p>From model to runtime. From runtime to production.<br><em>从模型到运行时，从运行时到生产。</em></p>
+    <div class="show-closing-links">
+      <a class="show-text-link" href="https://github.com/GACLove" target="_blank" rel="noopener me">GitHub <span>↗</span></a>
+      <a class="show-text-link" href="mailto:gaopeng0108@126.com">联系我 <span>↗</span></a>
+    </div>
   </section>
 </main>
 
@@ -218,9 +213,7 @@
      --><!--
        --><li><a href="/about/">关于</a></li><!--
      --><!--
-       --><li><a href="/archives/">笔记</a></li><!--
-     --><!--
-       --><li><a target="_blank" rel="noopener" href="https://github.com/gaclove">GitHub</a></li><!--
+       --><li><a target="_blank" rel="noopener" href="https://github.com/GACLove">GitHub</a></li><!--
      --><!--
        --><li><a href="/capacity-calc/">工具</a></li><!--
      -->

@@ -57,13 +57,30 @@
     margin-bottom:22px;
     border-bottom:1px solid var(--line);
   }
+  .eyebrow-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-bottom:6px;
+  }
+  .back-home{
+    font-family:var(--mono);
+    font-size:11px;
+    color:var(--text-2);
+    text-decoration:none;
+    padding:2px 7px;
+    border:1px solid var(--line);
+    border-radius:6px;
+    transition:border-color .15s, color .15s;
+  }
+  .back-home:hover{border-color:var(--accent); color:var(--accent)}
   .eyebrow{
     font-family:var(--mono);
     font-size:11px;
     letter-spacing:1.6px;
     text-transform:uppercase;
     color:var(--accent);
-    margin-bottom:6px;
   }
   h1{
     margin:0;
@@ -813,7 +830,10 @@
 <div class="page">
   <header class="topbar">
     <div>
-      <div class="eyebrow">通用容量规划 · 排队估算</div>
+      <div class="eyebrow-row">
+        <a class="back-home" href="/">← Threeoff</a>
+        <div class="eyebrow">通用容量规划 · 排队估算</div>
+      </div>
       <h1>需要多少执行槽位与节点？</h1>
       <div class="subtitle">公共队列 · 同质执行槽位 · 每槽位同时处理 1 个任务</div>
     </div>
